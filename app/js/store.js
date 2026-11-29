@@ -59,8 +59,17 @@ export const kv = {
 export const shots = {
   get: (id) => tx('shots', 'readonly', (s) => s.get(id)),
   set: (id, blob) => tx('shots', 'readwrite', (s) => s.put(blob, id)),
-  del: (id) => tx('shots', 'readwrite', (s) => s.delete(id)),
+  /** 刪除截圖時連同未標註的原圖一起刪 */
+  del: async (id) => { await tx('shots', 'readwrite', (s) => s.delete(id)); await tx('shotsOrig', 'readwrite', (s) => s.delete(id)); },
   keys: () => tx('shots', 'readonly', (s) => s.getAllKeys()),
+};
+
+/** 未標註的原圖（F8）：第一次標註時存一份，「還原原圖」與重新編輯用 */
+export const shotsOrig = {
+  get: (id) => tx('shotsOrig', 'readonly', (s) => s.get(id)),
+  set: (id, blob) => tx('shotsOrig', 'readwrite', (s) => s.put(blob, id)),
+  del: (id) => tx('shotsOrig', 'readwrite', (s) => s.delete(id)),
+  keys: () => tx('shotsOrig', 'readonly', (s) => s.getAllKeys()),
 };
 
 const urlCache = new Map();

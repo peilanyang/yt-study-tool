@@ -5,6 +5,7 @@ import { sortNotes } from './model.js';
 import { shots, shotUrl, forgetShotUrl } from './store.js';
 import * as player from './player.js';
 import * as capture from './capture.js';
+import { initAnnotate, openAnnotate } from './annotateView.js';
 
 let ctx;
 let freshId = null; // 剛截圖、等待寫筆記的那則
@@ -30,6 +31,7 @@ export function initNotes(c) {
     $('#bStopCap').hidden = !on;
   });
   initLightbox();
+  initAnnotate(ctx, () => { render(); renderShots(); });
   setInterval(() => { const l = $('#noteInLabel'); if (l && player.isReady()) l.textContent = `新筆記（會記下目前時間 ${fmt(player.now())}）`; }, 1000);
 }
 
@@ -94,7 +96,7 @@ export async function render() {
         ${n.t != null ? html`<button class="ts" data-seek="${n.t}">▶ ${fmt(n.t)}</button>` : html`<span>（無時間）</span>`}
         ${fresh ? html`<span class="strong" style="color:var(--acc-ink)">剛剛的截圖</span>` : ''}
         <span class="grow"></span>
-        ${n.shotId ? html`<button class="ghost" data-zoom="${n.id}">放大</button>` : ''}
+        ${n.shotId ? html`<button class="ghost" data-ann="${n.id}">✎ 標註</button><button class="ghost" data-zoom="${n.id}">放大</button>` : ''}
         <button class="ghost" data-del="${n.id}" aria-label="刪除這則筆記">刪除</button>
       </div>
       ${n.shotId ? html`<img data-shot="${n.shotId}" data-zoom="${n.id}" alt="${fmt(n.t)} 的截圖">` : ''}
@@ -123,10 +125,11 @@ export async function renderShots() {
 function findNote(id) { return ctx.cur()?.notes.find((n) => n.id === id); }
 
 async function onNotesClick(e) {
-  const b = e.target.closest('[data-seek],[data-del],[data-zoom],[data-skip],[data-save]');
+  const b = e.target.closest('[data-seek],[data-del],[data-zoom],[data-ann],[data-skip],[data-save]');
   if (!b) return;
   if (b.dataset.seek) return player.seek(Number(b.dataset.seek));
   if (b.dataset.zoom) return openLightbox(b.dataset.zoom);
+  if (b.dataset.ann) return openAnnotate(findNote(b.dataset.ann));
   if (b.dataset.skip || b.dataset.save) { freshId = null; render(); renderShots(); return; }
   if (b.dataset.del) {
     const n = findNote(b.dataset.del);
@@ -174,6 +177,7 @@ async function copyAll() {
 function initLightbox() {
   const dlg = $('#dlgLb');
   $$('[data-close]', dlg).forEach((b) => b.addEventListener('click', () => dlg.close()));
+  $('#lbAnn').addEventListener('click', () => { const n = lbNote; dlg.close(); openAnnotate(n); });
   $('#lbSeek').addEventListener('click', () => { if (lbNote?.t != null) player.seek(lbNote.t); dlg.close(); });
   $('#lbDl').addEventListener('click', async () => {
     const b = await shots.get(lbNote.shotId);

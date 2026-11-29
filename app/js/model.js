@@ -1,6 +1,7 @@
 // 資料模型（純函式）：建立、升級、清單與影片操作。不碰瀏覽器 API，方便測試。
 'use strict';
 import { uid } from './util.js';
+import { normalizeAnn } from './annotate.js';
 import { normalizeArticle } from './article.js';
 
 export const SCHEMA = 2;
@@ -47,6 +48,7 @@ export function normalizeState(input) {
         t: n.t == null ? null : Math.max(0, Number(n.t) || 0),
         text: String(n.text || ''),
         shotId: n.shotId ? String(n.shotId) : null,
+        ...(n.shotId && Array.isArray(n.ann) && n.ann.length ? { ann: normalizeAnn(n.ann) } : {}),
         created: Number(n.created) || now,
         updatedAt: Number(n.updatedAt) || Number(n.created) || now,
       })),

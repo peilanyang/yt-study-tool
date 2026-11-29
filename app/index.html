@@ -275,11 +275,56 @@
     <img id="lbImg" alt="截圖">
     <div class="row center wrap">
       <span id="lbTime" class="hint"></span>
+      <button class="primary" id="lbAnn">✎ 標註</button>
       <button id="lbSeek">跳到這個時間</button>
       <button id="lbCopy">複製圖片</button>
       <button id="lbDl">下載 PNG</button>
       <button id="lbDel">刪除截圖</button>
       <button class="dark" data-close>關閉</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 截圖標註（F8） -->
+<dialog id="dlgAnn" aria-label="截圖標註">
+  <div class="ann">
+    <header class="annTop">
+      <strong id="annTitle">截圖</strong>
+      <span id="annSub" class="annSub"></span>
+      <span class="grow"></span>
+      <div class="annZoom" role="group" aria-label="縮放">
+        <button id="annOut" aria-label="縮小">−</button><span id="annPct">100%</span><button id="annIn" aria-label="放大">＋</button>
+      </div>
+      <button id="annUndo" title="復原（Ctrl+Z）">↶ 復原</button>
+      <button id="annRedo" title="重做（Ctrl+Y）">↷ 重做</button>
+      <button id="annClear">清除全部</button>
+      <button id="annOrig" title="回到沒有標註的原圖並儲存">還原原圖</button>
+      <button id="annCancel">取消</button>
+      <button id="annSave" class="primary">儲存</button>
+    </header>
+    <div class="annMain">
+      <nav class="annTools" aria-label="標註工具">
+        <button data-tool="select" title="點圖形選取，拖曳移動，Delete 刪除；文字可雙擊修改">⬚<br>選取</button>
+        <button data-tool="rect">▭<br>方框</button>
+        <button data-tool="ellipse">◯<br>圈圈</button>
+        <button data-tool="line" title="按住 Shift 畫水平或垂直線">╱<br>線條</button>
+        <button data-tool="arrow">↗<br>箭頭</button>
+        <button data-tool="text">T<br>文字</button>
+        <button data-tool="num">①<br>標號</button>
+        <button data-tool="hl"><span class="hlIcon"></span><br>螢光筆</button>
+        <div class="sep"></div>
+        <div class="lbl">顏色</div>
+        <div class="annColors"></div>
+        <div class="lbl">粗細</div>
+        <button data-w="thin">細</button><button data-w="mid">中</button><button data-w="thick">粗</button>
+      </nav>
+      <section class="annStage">
+        <div class="annScroll" id="annScroll"><div class="annWrap" id="annWrap"><canvas id="annCanvas"></canvas><input id="annText" type="text" hidden aria-label="標註文字" placeholder="輸入文字，Enter 完成"></div></div>
+        <div class="annCap">
+          <label for="annNote">截圖說明（會存進這則筆記）</label>
+          <input id="annNote" type="text">
+        </div>
+      </section>
     </div>
   </div>
 </dialog>
