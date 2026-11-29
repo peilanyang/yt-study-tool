@@ -65,6 +65,7 @@ async function takeShot() {
     await shots.set(id, blob);
     const f = $('#flash'); f.style.opacity = '0.7'; setTimeout(() => (f.style.opacity = '0'), 120);
     const n = addNote(t, '', id);
+    if (document.body.classList.contains('article')) { toast(`已截圖 ${fmt(t)}，存在「筆記」頁籤`); render(); return; }
     freshId = n.id;
     ctx.switchTab('nt');
     await render();

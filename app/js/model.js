@@ -1,6 +1,7 @@
 // 資料模型（純函式）：建立、升級、清單與影片操作。不碰瀏覽器 API，方便測試。
 'use strict';
 import { uid } from './util.js';
+import { normalizeArticle } from './article.js';
 
 export const SCHEMA = 2;
 export const INBOX = 'inbox';
@@ -62,6 +63,7 @@ export function normalizeState(input) {
           zhSummary: String(c.zhSummary || '').slice(0, 500),
         }))
         .sort((a, b) => a.t - b.t),
+      article: normalizeArticle(v.article),
       added: Number(v.added) || now,
       updatedAt: Number(v.updatedAt) || now,
     };
@@ -94,7 +96,7 @@ export function normalizeState(input) {
 
 export function newVideo(ytIdValue, mode) {
   const now = Date.now();
-  return { id: uid(), ytId: ytIdValue, title: '', mode, speakers: { A: '講者 A', B: '講者 B' }, segs: [], notes: [], authorChapters: [], chapters: [], added: now, updatedAt: now };
+  return { id: uid(), ytId: ytIdValue, title: '', mode, speakers: { A: '講者 A', B: '講者 B' }, segs: [], notes: [], authorChapters: [], chapters: [], article: null, added: now, updatedAt: now };
 }
 
 /** 加入影片到清單；同一部影片已存在就沿用。回傳影片 id。 */

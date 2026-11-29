@@ -65,16 +65,46 @@ def lang_base(code: str) -> str:
     return (code or "").split("-")[0].lower()
 
 
+def is_out_of_memory(e: BaseException) -> bool:
+    """載入或執行模型時記憶體不足（例如 mkl_malloc: failed to allocate memory）"""
+    return isinstance(e, MemoryError) or "alloc" in str(e).lower() or "out of memory" in str(e).lower()
+
+
+def is_dubbed(info: dict) -> bool:
+    """影片有 YouTube AI 自動配音（音軌說明含 dubbed）"""
+    return any("dubbed" in (f.get("format_note") or "").lower() for f in info.get("formats") or [])
+
+
+def original_language(info: dict) -> str:
+    """影片原本說話的語言。
+
+    有 AI 自動配音時，YouTube 回報的 language 可能是配音的語言（例如中文影片配了英文，回報 en），
+    所以先看音軌：說明含 original 的那條音軌的語言才是原始語言。
+    都沒有時用 language；再沒有且標題有中文字，當作中文。
+    """
+    for f in info.get("formats") or []:
+        if f.get("language") and "original" in (f.get("format_note") or "").lower():
+            return lang_base(f["language"])
+    lang = lang_base(info.get("language") or "")
+    if not lang and re.search(r"[一-鿿]", info.get("title") or ""):
+        return "zh"
+    return lang
+
+
 def pick_track(info: dict, prefer: str | None = None) -> tuple[str, str] | None:
     """選字幕軌，回傳 (種類, 語言代碼)。種類為 manual 或 auto。
 
-    人工字幕優先；語言優先順序：指定語言 → 影片原始語言 → 英文 → 中文 → 任一。
+    人工字幕優先；語言優先順序：指定語言 → 影片原始語言；原始語言不明時才用 英文 → 中文 → 任一。
+    原始語言已知時，不用其他語言的人工字幕（常是作者上傳的翻譯，例如中文影片附英文字幕），
+    改找原始語言的自動字幕，再沒有就交給語音轉文字。
+    YouTube 沒回報語言時，標題有中文字就當作中文影片。
     自動字幕只取原始語言那一軌（其他是 YouTube 機器翻譯，不用）。
     """
     manual = {k: v for k, v in (info.get("subtitles") or {}).items() if k != "live_chat" and v}
     auto = {k: v for k, v in (info.get("automatic_captions") or {}).items() if v}
-    original = lang_base(info.get("language") or "")
-    order = [x for x in (prefer, original, "en", "zh") if x]
+    original = original_language(info)
+    known = prefer or original
+    order = [x for x in (prefer, original) if x] if known else ["en", "zh"]
 
     def find(keys, want):
         for k in keys:
@@ -86,10 +116,17 @@ def pick_track(info: dict, prefer: str | None = None) -> tuple[str, str] | None:
         k = find(manual, want)
         if k:
             return ("manual", k)
-    if manual:
+    if manual and not known:
         return ("manual", sorted(manual)[0])
-    # 自動字幕：原始語言的 ASR 軌，代碼通常是 "en" 或 "en-orig"
-    for want in [original or prefer or "en"]:
+    # 自動字幕：原始語言的 ASR 軌，代碼通常是 "en" 或 "en-orig"。
+    # 有 AI 配音時自動字幕是從配音產生的；「-orig」軌不是原始語言時，其他語言的自動字幕都是翻譯。兩種都不用，改語音轉文字。
+    if is_dubbed(info):
+        return None
+    orig_tracks = [k for k in auto if k.endswith("-orig")]
+    want0 = prefer or original or "en"
+    if orig_tracks and not any(lang_base(k) == want0 for k in orig_tracks):
+        return None
+    for want in [want0]:
         for cand in (f"{want}-orig", want):
             if cand in auto:
                 return ("auto", cand)
@@ -285,10 +322,14 @@ def hf_cache() -> Path:
     return Path(base) if base else Path.home() / ".cache" / "huggingface" / "hub"
 
 
+# 有 AI 自動配音時要下載原始音軌（說明含 original），不是預設的配音
+AUDIO_FORMAT = "bestaudio[format_note*=original][ext=m4a]/bestaudio[format_note*=original]/bestaudio[ext=m4a]/bestaudio/best"
+
+
 def download_audio(url: str, video_id: str) -> Path:
     import yt_dlp
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-    opts = {**ydl_base(), "format": "bestaudio[ext=m4a]/bestaudio/best", "outtmpl": str(AUDIO_DIR / f"{video_id}.%(ext)s"),
+    opts = {**ydl_base(), "format": AUDIO_FORMAT, "outtmpl": str(AUDIO_DIR / f"{video_id}.%(ext)s"),
             "noprogress": False, "quiet": False}
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=True)
@@ -323,6 +364,8 @@ def transcribe_audio(path: Path, lang: str | None, model_key: str, duration: flo
 
 def write_outputs(stem: str, entries: list, chapters: list[dict], lang: str) -> Path:
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    # 語音辨識偶爾把標點輸出成無法解碼的字（U+FFFD），出現的位置幾乎都是句讀，改成逗號
+    entries = [(a, b, t.replace("�", "，")) for a, b, t in entries]
     if lang_base(lang) == "zh":
         entries = [(a, b, to_traditional(t)) for a, b, t in entries]
         chapters = [{**c, "title": to_traditional(c["title"])} for c in chapters]
@@ -367,6 +410,8 @@ def process_url(url: str, args) -> Path | None:
     say(f"  標題：{title}")
     if chapters:
         say(f"  作者章節：{len(chapters)} 個")
+    if is_dubbed(info):
+        say(f"  這部影片有 YouTube AI 配音；會用原始音軌（{original_language(info) or '原始語言'}）轉文字，不用配音的字幕。")
     track = None if args.asr else pick_track(info, args.lang if args.lang not in (None, "auto") else None)
     if track:
         kind, code = track
@@ -384,7 +429,7 @@ def process_url(url: str, args) -> Path | None:
                 say(f"  字幕下載失敗（{e}），改用語音轉文字。")
     say("  沒有可用的字幕，改用語音轉文字。")
     lang = ask_lang(args.lang)
-    model_key = ask_model(lang or info.get("language"), args.model)
+    model_key = ask_model(lang or original_language(info), args.model)
     try:
         audio = download_audio(url, vid)
     except Exception as e:
@@ -392,7 +437,14 @@ def process_url(url: str, args) -> Path | None:
         say("  請確認已執行 install.bat（含 Deno），或再執行一次 install.bat 更新 yt-dlp。")
         return None
     try:
-        entries, detected = transcribe_audio(audio, lang, model_key, info.get("duration"))
+        try:
+            entries, detected = transcribe_audio(audio, lang, model_key, info.get("duration"))
+        except Exception as e:
+            if model_key != "accurate" or not is_out_of_memory(e):
+                raise
+            say("\n  ⚠ 記憶體不夠載入「準確」模式，自動改用「快速」模式重試。")
+            say("    想用準確模式：先關掉其他程式（瀏覽器分頁、Evernote 等）再重跑一次。")
+            entries, detected = transcribe_audio(audio, lang, "fast", info.get("duration"))
     except Exception as e:
         say(f"\n  ✗ 語音轉文字失敗：{type(e).__name__}: {e}")
         say("  已下載的聲音先保留，下次重跑不用再下載。請把這段訊息截圖給 Claude，或再執行一次 install.bat。")

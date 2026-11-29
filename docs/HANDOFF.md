@@ -1,6 +1,6 @@
 # 專案交接檔（給下一個 Claude 對話）
 
-最後更新：2026-11-28（台北時間）
+最後更新：2026-11-29（台北時間）
 
 開新對話時請先讀完這份檔案，再接著工作。專案根目錄的 `CLAUDE.md` 有「開工檢查」與「完成定義」清單（2026-11-28 建立），每個任務收工前逐項打勾。
 
@@ -16,7 +16,9 @@ YouTube 教學影片學習工具：貼網址 → 取得逐字稿（標點、分�
   - （已解決 2026-11-28）播放速度以程式為準：0.5 / 0.75 / 1 / 1.5 / 2；線上正本早已改好，本機 `docs/01-需求規格.md` 與 Word 已重新同步（同時補上 F13 章節、A18）。
   - （2026-11-28）`docs/` 五份文件已全部與線上正本比對同步：02 補資料模型的 para / authorChapters / chapters；04 任務表補 T14、T15，T10 改「進行中」；05 無差異。03 有一句線上寫法較怪，已改成本機的通順版本，線上與本機一致。
 - Git：完成。GitHub 公開儲存庫 https://github.com/peilanyang/yt-study-tool ；使用者專案資料夾已是它的本機複本（main 追蹤 origin/main）。
-- 程式碼：T04 完成並合併到 main（2026-11-26，使用者 Windows 實測通過）。T05（Windows 小程式）已完成並合併（2026-11-28，使用者在 Windows 實測：中文無字幕影片語音轉文字、自動帶入、匯入後點時間跳轉皆 OK）。T14（章節）已完成並合併（2026-11-28，使用者以真實 Claude 回覆驗收 OK）。下一步候選：F12 整篇文章（可編輯、以章節為小標題）、T07 截圖標註、T08 Word/PDF 匯出、T13 雲端同步。
+- 程式碼：T04 完成並合併到 main（2026-11-26，使用者 Windows 實測通過）。T05（Windows 小程式）已完成並合併（2026-11-28，使用者在 Windows 實測：中文無字幕影片語音轉文字、自動帶入、匯入後點時間跳轉皆 OK）。T14（章節）已完成並合併（2026-11-28，使用者以真實 Claude 回覆驗收 OK）。T15（F12 整篇文章）已完成（2026-11-29，使用者 Windows 實測通過；分支 `feature/t15-article`，合併到 main 待使用者同意）。之後候選：T07 截圖標註、T08 Word/PDF 匯出、T13 雲端同步。
+
+T15 實測學到的事（2026-11-29）：YouTube AI 自動配音會讓 yt-dlp 回報的 language 變成配音語言、自動字幕（en-orig）也來自配音；原始語言要看音軌 format_note 含 original 的那條。Claude 回覆偶爾在文字裡用沒跳脫的英文雙引號，已自動修正。
 
 T05 實測學到的事：.bat 只能用 ASCII（pre-commit 會擋）；av 鎖 18（19 與 faster-whisper 1.2.1 不相容）；本機伺服器送 no-cache；模型第一次下載約 1.6GB、慢網路要 30 分鐘以上。
 - 使用者實測回饋已處理：8000 埠被佔用改 8765（scripts/serve.py）、大畫面/全螢幕改善畫質、速度改 0.5/0.75/1/1.5/2、點影片後快捷鍵可用。
@@ -62,7 +64,7 @@ T05 實測學到的事：.bat 只能用 ASCII（pre-commit 會擋）；av 鎖 18
 
 ## 6. 下一步
 
-1. 下一個任務已選定：**F12 整篇文章**（2026-11-28）。之後候選：T07 截圖標註、T08 Word/PDF 匯出、T13 雲端同步。照工作偏好：先改文件／出 Mockup、使用者確認後才寫程式；每個功能一條 `feature/` 分支。
+1. T15 已實測通過；若 `feature/t15-article` 還沒合併，經使用者同意後合併到 main 並 push。之後候選：T07 截圖標註、T08 Word/PDF 匯出、T13 雲端同步。整篇文章畫面的「匯出 Word / PDF」按鈕留給 T08。照工作偏好：先改文件／出 Mockup、使用者確認後才寫程式；每個功能一條 `feature/` 分支。
 2. 匯出文件時注意：本機沒有 pandoc，Markdown 匯出會把圖（widget）換成文字佔位，不可直接覆蓋 `docs/*.md`；改用針對性修補，或先安裝 pandoc。
 3. GitHub Pages：`app/` 已存在，可請使用者在 GitHub 儲存庫 Settings → Pages → Deploy from a branch → main / (root) 開啟（Claude 無法用 API 開）。開啟前一律用 `start.bat`。
 4. commit 作者：`peilanyang <peilanyang@users.noreply.github.com>`；已啟用 `scripts/hooks/pre-commit` 金鑰掃描（`git config core.hooksPath scripts/hooks`）。

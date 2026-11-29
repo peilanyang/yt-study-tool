@@ -35,6 +35,50 @@ def test_pick_track_auto_original_not_translation():
     assert t.pick_track(info2) == ("auto", "en-orig")
 
 
+def test_pick_track_chinese_video_ignores_english_translation():
+    # 中文影片附作者上傳的英文翻譯字幕：不用英文，改用中文自動字幕；沒有就交給語音轉文字
+    info = {"language": "zh", "subtitles": {"en": [{}]}, "automatic_captions": {"zh": [{}], "en": [{}]}}
+    assert t.pick_track(info) == ("auto", "zh")
+    assert t.pick_track({"language": "zh", "subtitles": {"en": [{}]}, "automatic_captions": {}}) is None
+    # YouTube 沒回報語言：標題有中文字就當中文影片
+    info2 = {"title": "美國月燒千億利息！", "subtitles": {"en": [{}]}, "automatic_captions": {}}
+    assert t.pick_track(info2) is None
+    # 語言不明、標題也不是中文：照舊用任一人工字幕
+    assert t.pick_track({"title": "Pivot tables", "subtitles": {"fr": [{}]}}) == ("manual", "fr")
+
+
+def test_ai_dubbed_video_uses_original_audio_language():
+    # 中文影片有 YouTube AI 英文配音：language 回報 en、自動字幕是從配音產生的 en-orig
+    info = {
+        "language": "en",
+        "formats": [
+            {"language": "zh-Hant", "format_note": "Chinese (Traditional) original"},
+            {"language": "en-US", "format_note": "American English - dubbed-auto"},
+        ],
+        "subtitles": {},
+        "automatic_captions": {"en-orig": [{}], "en": [{}], "zh-Hant": [{}]},
+    }
+    assert t.original_language(info) == "zh"
+    assert t.is_dubbed(info) is True
+    assert t.pick_track(info) is None  # 交給語音轉文字
+    # 沒有配音，但 -orig 軌不是原始語言：其他自動字幕都是翻譯，不用
+    info2 = {"language": "zh", "subtitles": {}, "automatic_captions": {"en-orig": [{}], "zh-Hant": [{}]}}
+    assert t.pick_track(info2) is None
+    assert "original" in t.AUDIO_FORMAT.split("/")[0]
+
+
+def test_write_outputs_replaces_broken_punctuation(tmp_path, monkeypatch):
+    monkeypatch.setattr(t, "OUTPUT", tmp_path)
+    out = t.write_outputs("v [dQw4w9WgXcQ]", [(0, 1, "Hello�world")], [], "en")
+    assert "Hello，world" in out.read_text(encoding="utf-8")
+
+
+def test_is_out_of_memory():
+    assert t.is_out_of_memory(RuntimeError("mkl_malloc: failed to allocate memory"))
+    assert t.is_out_of_memory(MemoryError())
+    assert not t.is_out_of_memory(RuntimeError("file not found"))
+
+
 def test_pick_track_none():
     assert t.pick_track({"subtitles": {}, "automatic_captions": {}}) is None
     assert t.pick_track({}) is None

@@ -53,7 +53,12 @@
         <button class="primary" id="bShot" title="截取影片畫面（S）">📷 截圖 <kbd>S</kbd></button>
         <button id="bNote" title="在目前時間加筆記（N）">筆記 <kbd>N</kbd></button>
       </div>
-      <div class="ctl small">
+      <div class="arnote" id="arNoteBox">
+        <label for="arNoteIn">筆記（記下目前時間，存到「筆記」頁籤）</label>
+        <textarea id="arNoteIn" rows="2" placeholder="輸入筆記，Ctrl+Enter 儲存"></textarea>
+        <div class="row"><span class="hint">目前播放的段落會以淺橘色標示。</span><span class="grow"></span><button class="primary" id="arNoteSave">儲存筆記</button></div>
+      </div>
+      <div class="ctl small" id="qualityRow">
         <span class="hint" id="qualityTip">畫面模糊時：按「大畫面」或「全螢幕」，或在播放器右下角 ⚙ →「畫質」選 1080p。快捷鍵：S 截圖、N 筆記、空白鍵 播放／暫停、← → 前後 5 秒。</span>
       </div>
       <div class="ctl small">
@@ -75,6 +80,7 @@
           <button class="primary" data-action="gen">產生逐字稿</button>
         </div>
         <div class="toolbar" id="trTools" hidden>
+          <button class="dark" id="bArticle" title="把逐字稿排成文章：以章節為小標題，可直接編輯">整篇文章</button>
           <button class="accent" id="bTranslate">翻譯成中文</button>
           <div class="seg-group" role="group" aria-label="顯示方式" id="viewGroup">
             <button data-view="o">原文</button>
@@ -84,7 +90,7 @@
           <label class="check"><input type="checkbox" id="follow" checked> 跟隨播放</label>
           <span class="grow"></span>
           <input type="search" id="q" placeholder="搜尋…" aria-label="搜尋逐字稿">
-          <button class="ghost" data-action="gen" title="重新產生逐字稿">重新產生</button>
+          <button data-action="gen" title="重新取得字幕、交給 Claude 整理，取代目前的逐字稿">↻ 重新產生逐字稿</button>
         </div>
         <div class="chbar" id="chBar" hidden></div>
         <div class="toolbar small" id="spkBar" hidden></div>
@@ -112,6 +118,27 @@
           </div>
         </div>
         <div class="body" id="notes"></div>
+      </div>
+
+      <div class="pane" id="tab-ar" hidden>
+        <div class="toolbar artop">
+          <button id="arBack" title="回到逐字稿（Esc）">← 返回</button>
+          <b>整篇文章</b>
+          <span class="grow"></span>
+          <span id="arStatus" class="hint" role="status"></span>
+          <button id="arEdit" aria-pressed="false">✎ 編輯</button>
+          <button id="arUndo" aria-label="復原" title="復原">↶</button>
+          <button id="arRedo" aria-label="重做" title="重做">↷</button>
+          <button id="arRestore" title="清除所有修改，回到原始逐字稿">還原原始逐字稿</button>
+          <div class="seg-group" role="group" aria-label="顯示語言" id="arView">
+            <button data-view="o">原文</button>
+            <button data-view="bi">雙語</button>
+            <button data-view="z">中文</button>
+          </div>
+          <label class="check"><input type="checkbox" id="arFollow" checked> 跟隨播放</label>
+          <button id="arCopy">複製全文</button>
+        </div>
+        <div class="body" id="arBody"></div>
       </div>
     </section>
   </main>
@@ -157,7 +184,7 @@
       <div class="auto" id="autoBox">
         <div id="autoSetup" hidden>
           <p class="strong">先做一次設定：告訴工具字幕會放在哪裡</p>
-          <p id="setupHow">按下面的按鈕，在跳出的視窗依序點進 <span class="path">影片教學工具 &gt; transcriber &gt; <b>output</b></span>，再按「選取資料夾」。以後就不用再設定。</p>
+          <p id="setupHow">按下面的按鈕，跳出的視窗會從「桌面」開始，依序點進 <span class="path">Claude &gt; 影片教學工具 &gt; transcriber &gt; <b>output</b></span>，再按「選取資料夾」。以後就不用再設定。<br><span class="hint">更快：在跳出視窗最上方的路徑列貼上 output 資料夾的完整路徑，按 Enter，再按「選取資料夾」。</span></p>
           <div class="row wrap">
             <button class="primary" id="bPickOut" hidden>選擇字幕資料夾</button>
             <button class="primary" id="bRegrant" hidden>允許讀取字幕資料夾</button>
@@ -223,6 +250,22 @@
     <div class="row wrap" id="trParts"></div>
     <textarea id="trIn" rows="6" placeholder="把 Claude 回覆的翻譯貼到這裡"></textarea>
     <div class="row"><button id="bTrAdd">加入這一份</button><span class="hint" id="trInfo"></span><span class="grow"></span><button data-close>取消</button><button class="dark" id="bTrDone">完成</button></div>
+  </div>
+</dialog>
+
+<!-- 單段重新翻譯（F12） -->
+<dialog id="dlgParaTr" aria-labelledby="ptTitle">
+  <div class="box">
+    <div class="row"><h2 id="ptTitle">重新翻譯這段</h2><span class="grow"></span><button class="ghost" data-close aria-label="關閉">✕</button></div>
+    <p class="hint">原文：</p>
+    <p class="ptsrc" id="ptSrc"></p>
+    <ol class="todo">
+      <li>按「複製提示詞」，貼到 <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude 新對話 ↗</a> 送出。</li>
+      <li>把 Claude 回覆的翻譯複製回來，貼到下面（也可以自己直接打）。</li>
+    </ol>
+    <div class="row"><button class="primary" id="ptCopy">複製提示詞</button></div>
+    <textarea id="ptIn" rows="4" placeholder="貼上翻譯"></textarea>
+    <div class="row"><span class="hint" id="ptInfo"></span><span class="grow"></span><button data-close>取消</button><button class="dark" id="ptSave">儲存翻譯</button></div>
   </div>
 </dialog>
 

@@ -8,6 +8,7 @@ import { initPlaylist, renderSide, openAdd } from './playlist.js';
 import { initTranscript, render as renderTranscript, openGen } from './transcript.js';
 import { initNotes, render as renderNotes, renderShots, addNote, resetFresh } from './notes.js';
 import { initBackup, updateHint } from './backup.js';
+import * as article from './articleView.js';
 
 const ctx = {
   state: null,
@@ -37,6 +38,7 @@ function renderAll() {
   renderTranscript();
   renderNotes();
   renderShots();
+  article.render();
 }
 
 function openVideo(id) {
@@ -51,6 +53,7 @@ function openVideo(id) {
 }
 
 function switchTab(k) {
+  if (article.isActive()) article.close();
   $$('.tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === k)));
   for (const p of ['tr', 'sh', 'nt']) $('#tab-' + p).hidden = p !== k;
 }
@@ -60,7 +63,7 @@ function initControls() {
   $('#bBack').addEventListener('click', () => player.skip(-5));
   $('#bFwd').addEventListener('click', () => player.skip(5));
   $('#bPlay').addEventListener('click', player.toggle);
-  $('#bNote').addEventListener('click', () => { switchTab('nt'); $('#noteAtTime').checked = true; $('#noteIn').focus(); });
+  $('#bNote').addEventListener('click', () => { if (article.isActive()) { article.focusNote(); return; } switchTab('nt'); $('#noteAtTime').checked = true; $('#noteIn').focus(); });
   setHtml($('#speeds'), SPEEDS.map((r) => html`<button data-rate="${r}" aria-pressed="${r === 1}">${r}×</button>`));
   $('#speeds').addEventListener('click', (e) => {
     const r = Number(e.target.dataset.rate);
@@ -94,6 +97,7 @@ function initKeys() {
     if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
     const k = e.key.toLowerCase();
+    if (k === 'escape' && article.isActive()) { article.close(); return; }
     if (k === 'escape' && ctx.state.settings.theater && !document.fullscreenElement) { $('#bTheater').click(); return; }
     if (k === 's') { e.preventDefault(); $('#bShot').click(); }
     else if (k === 'n') { e.preventDefault(); $('#bNote').click(); }
@@ -138,6 +142,7 @@ async function start() {
   initTranscript(ctx);
   initNotes(ctx);
   initBackup(ctx);
+  article.initArticle(ctx);
   renderAll();
   if (ctx.state.current) openVideo(ctx.state.current);
   if (location.protocol === 'file:') toast('請用 start.bat 開啟，直接開檔案無法播放 YouTube');

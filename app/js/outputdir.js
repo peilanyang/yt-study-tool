@@ -21,7 +21,8 @@ export async function status() {
 
 /** 請使用者選資料夾（要在按鈕點擊中呼叫） */
 export async function choose() {
-  const h = await window.showDirectoryPicker({ id: 'yt-study-output', mode: 'read' });
+  // 瀏覽器不允許網頁指定任意路徑；從桌面開始最近（桌面 > Claude > 影片教學工具 > transcriber > output）
+  const h = await window.showDirectoryPicker({ id: 'yt-study-output', mode: 'read', startIn: 'desktop' });
   await kv.set(KEY, h);
   return h;
 }

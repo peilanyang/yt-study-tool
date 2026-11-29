@@ -189,3 +189,51 @@ details summary { cursor: pointer; font-size: 13px; color: var(--acc-ink); paddi
 details[open] summary { margin-bottom: 6px; }
 #rawInfo { margin: 0; font-weight: 500; }
 code { background: #fff; border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
+
+/* 整篇文章（F12）：左邊文章、右邊小播放器。只用 CSS 換位置，播放器不重新載入。 */
+#arNoteBox { display: none; }
+body.article #app { grid-template-columns: 1fr; }
+body.article #side { display: none; }
+body.article #main { grid-template-columns: minmax(0, 1fr) 380px; }
+body.article #panel { order: 0; }
+body.article #left { order: 1; }
+body.article .tabs, body.article #qualityRow, body.article #bTheater, body.article #bFull { display: none; }
+body.article #arNoteBox { display: flex; }
+@media (max-width: 1100px) { body.article #main { grid-template-columns: 1fr; } body.article #left { order: -1; } }
+.arnote { flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.arnote label { font-size: 12px; color: var(--mute); }
+.artop { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.artop #arStatus.saved, #arStatus.saved { color: #166534; font-size: 13px; }
+#arEdit[aria-pressed=true] { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 700; }
+#arView button[aria-pressed=true] { background: var(--ink); }
+#arBody { background: #fbfaf8; padding: 24px 20px 60px; }
+.art { max-width: 760px; margin: 0 auto; }
+.art h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.4; }
+.art .meta { font-size: 13px; color: var(--mute); margin-bottom: 22px; }
+.art .ach { margin: 30px 0 4px; font-size: 20px; display: flex; align-items: baseline; gap: 10px; line-height: 1.5; }
+.art .ach .ct { flex: none; font-size: 13px; font-weight: 700; color: var(--acc-ink); background: #ffedd5; border: 0; border-radius: 4px; padding: 0 6px; min-height: 0; }
+.art .achz { font-size: 14px; color: var(--mute); margin: 0 0 4px; }
+.art .achs { margin: 0 0 14px; font-size: 14px; color: #5f656b; }
+.ap { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; padding: 8px 10px 8px 0; margin-bottom: 10px; border-radius: 10px; }
+.ap.cur { background: var(--cur); }
+.ap .ts { font-size: 13px; font-weight: 700; color: var(--acc-ink); border: 0; background: none; padding: 4px 0 0 10px; min-height: 0; text-align: left; align-self: start; font-variant-numeric: tabular-nums; }
+.ap .ts:hover { text-decoration: underline; }
+.ap .who { font-size: 13px; margin-right: 6px; }
+.ap .at, .ap .az { margin: 0; font-size: 17px; line-height: 1.85; white-space: pre-wrap; }
+.ap .az { font-size: 16px; color: #44505c; margin-top: 4px; }
+.ap .az.main { font-size: 17px; color: var(--ink); margin-top: 0; }
+.ap .who + .at, .ap .who + .az { display: inline; }
+.ap.mine .lbl { font-size: 12px; color: #15803d; font-weight: 700; padding: 8px 0 0 10px; }
+.ap.mine .at { font-size: 16px; background: #f0fdf4; border: 1px dashed #86efac; border-radius: 8px; padding: 10px 14px; }
+.ap.mine .at:empty::before { content: attr(data-ph); color: var(--mute); }
+.ap .stale { margin-top: 6px; font-size: 12.5px; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 4px 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ap .stale button { min-height: 28px; font-size: 12px; padding: 0 8px; }
+.art.editing .ap .at[contenteditable=true], .art.editing .ap .az[contenteditable=true] { outline: 1px dashed var(--line2); outline-offset: 3px; border-radius: 4px; background: transparent; }
+.art.editing .ap [contenteditable=true]:focus { outline: 2px solid var(--acc); background: #fff; }
+.atools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; opacity: .35; }
+.ap:hover .atools, .ap:focus-within .atools { opacity: 1; }
+.atools button { min-height: 30px; font-size: 12px; padding: 0 10px; }
+.addmine { border: 1px dashed var(--acc) !important; background: var(--acc-bg); color: var(--acc-ink); }
+.art > .addmine { min-height: 34px; font-size: 13px; margin: 0 0 12px 82px; }
+.ptsrc { margin: 0; padding: 10px 12px; background: var(--bg); border-radius: 8px; font-size: 14px; line-height: 1.7; max-height: 160px; overflow: auto; }
+#dlgParaTr .todo { margin: 0; padding-left: 22px; line-height: 1.8; font-size: 13.5px; }

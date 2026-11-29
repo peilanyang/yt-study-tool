@@ -5,6 +5,7 @@ import { parseSubtitles, groupRaw } from './subtitles.js';
 import { PART_LINES, chunk, buildOrganizePrompt, buildTranslatePrompt, parseOrganizeReply, parseTranslateReply, parseTranslateChapters } from './claude.js';
 import { buildChapters, displayChapters, chapterIndexAt, authorInRange } from './chapters.js';
 import { segIndexAt } from './model.js';
+import { refreshZh, onSegMerged } from './article.js';
 import * as player from './player.js';
 import * as outdir from './outputdir.js';
 
@@ -189,6 +190,7 @@ function onSegClick(e) {
     a.text = (a.text + ' ' + b.text).trim();
     a.zh = [a.zh, b.zh].filter(Boolean).join('');
     v.segs.splice(i, 1);
+    if (v.article) onSegMerged(v.article.paras, i);
     ctx.touch(); render();
   }
 }
@@ -363,7 +365,8 @@ function commit(segs) {
   const v = ctx.cur();
   segs.sort((a, b) => a.t - b.t);
   if (segs.length) segs[0].para = true;
-  if (v.segs.length && !confirm('取代這部影片原本的逐字稿？（筆記與截圖不受影響）')) return;
+  if (v.segs.length && !confirm(v.article ? '取代這部影片原本的逐字稿？「整篇文章」裡的編輯也會一起清除。（筆記與截圖不受影響）' : '取代這部影片原本的逐字稿？（筆記與截圖不受影響）')) return;
+  v.article = null;
   if (pendingChapters.length) v.authorChapters = pendingChapters;
   v.chapters = buildChapters(segs, v.authorChapters || []);
   for (const s of segs) delete s.ch;
@@ -405,6 +408,7 @@ function initTranslateDialog() {
     const v = ctx.cur();
     trMap.forEach((zh, i) => { if (v.segs[i]) v.segs[i].zh = zh; });
     trChMap.forEach((c, k) => { const ch = v.chapters?.[k]; if (ch) { ch.zhTitle = c.title; ch.zhSummary = c.summary; } });
+    if (v.article) refreshZh(v.article.paras, v.segs);
     ctx.state.settings.view = 'bi';
     ctx.touch(); ctx.save();
     $('#dlgTr').close();
