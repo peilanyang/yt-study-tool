@@ -31,7 +31,7 @@ ${author.map((a) => `[${Math.round(a.t)}] ${a.title}`).join('\n')}
 5. para：這一段若是「整篇文章」中新段落的開頭（換了主題或步驟，大約每 1–2 分鐘一次）設為 true，否則 false。第一段一定是 true。
 ${chapterRule}
 ${context ? `\n（前文最後內容，只供判斷講者，不要重複輸出：${context}）\n` : ''}
-只輸出 JSON 陣列，不要任何說明文字或程式碼區塊標記，格式：
+只輸出 JSON 陣列，不要任何說明文字或程式碼區塊標記。文字裡需要引號時請用「」，不要用英文雙引號 "。格式：
 [{"t":0,"sp":"A","text":"整理後的段落","para":true,"chapter":"章節標題","summary":"這一章的一句話摘要"},{"t":15,"sp":"A","text":"下一段","para":false}]
 
 字幕：
@@ -48,7 +48,7 @@ export function buildTranslatePrompt(segs, offset = 0, lang = '繁體中文（�
   const chs = chapters.map((c, k) => ({ c: k, title: c.title, summary: c.summary || '' }));
   return `請把下面每一段翻譯成通順自然的${lang}。保留專有名詞與軟體選單的原文（可在後面加括號說明），不要摘要、不要省略。
 ${chs.length ? '最後的「章節」也要翻譯 title 與 summary（summary 是空字串就保持空字串）。\n' : ''}
-只輸出 JSON 陣列，不要任何說明文字或程式碼區塊標記，格式：
+只輸出 JSON 陣列，不要任何說明文字或程式碼區塊標記。文字裡需要引號時請用「」，不要用英文雙引號 "。格式：
 [{"i":0,"zh":"翻譯"}${chs.length ? ',{"c":0,"title":"章節標題翻譯","summary":"摘要翻譯"}' : ''}]
 
 段落：
@@ -67,10 +67,33 @@ export function extractJsonArray(txt) {
   if (txt.includes('只輸出 JSON 陣列') || txt.includes('你是專業的逐字稿編輯')) throw new Error(PROMPT_PASTED);
   const a = txt.indexOf('['), b = txt.lastIndexOf(']');
   if (a < 0 || b < a) throw new Error('找不到 JSON 陣列，請確認貼上的是 Claude 回覆的完整內容');
+  const body = txt.slice(a, b + 1);
   let arr;
-  try { arr = JSON.parse(txt.slice(a, b + 1)); } catch (e) { throw new Error('JSON 格式錯誤：' + e.message); }
+  try { arr = JSON.parse(body); } catch (e) {
+    // Claude 偶爾在文字裡用了沒跳脫的雙引號（例如 subscribe to "Lab"），自動修正後再試一次
+    try { arr = JSON.parse(repairQuotes(body)); } catch { throw new Error('JSON 格式錯誤：' + e.message + '。請在 Claude 對話裡說「請重新輸出，文字中的引號改用「」」，再複製新的回覆。'); }
+  }
   if (!Array.isArray(arr)) throw new Error('內容不是陣列');
   return arr;
+}
+
+/**
+ * 修正字串裡沒跳脫的雙引號：在字串中遇到 "，只有後面緊接 , " / } / ] / : 時才當作字串結束，
+ * 其他的 " 視為文字內容，改成 \"。
+ */
+export function repairQuotes(s) {
+  let out = '', inStr = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (!inStr) { if (c === '"') inStr = true; out += c; continue; }
+    if (c === '\\') { out += c + (s[i + 1] ?? ''); i++; continue; }
+    if (c === '"') {
+      if (/^\s*(,\s*"|[}\]:])/.test(s.slice(i + 1, i + 12))) { inStr = false; out += c; } else out += '\\"';
+      continue;
+    }
+    out += c;
+  }
+  return out;
 }
 
 /** 解析整理結果 → 段落。只接受預期欄位（資安規範 3.4、3.6）。 */

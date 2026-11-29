@@ -49,3 +49,17 @@ test('把提示詞直接貼回來時，給白話提示', async () => {
   const prompt = buildOrganizePrompt([{ t: 0, text: 'hello' }]);
   assert.throws(() => parseOrganizeReply(prompt), { message: PROMPT_PASTED });
 });
+
+test('Claude 回覆裡沒跳脫的雙引號會自動修正', async () => {
+  const { parseOrganizeReply, repairQuotes } = await import('../../app/js/claude.js');
+  const bad = '[{"t":0,"sp":"A","text":"Remember to subscribe to "Alchemy Research Lab," and like.","para":true},{"t":5,"sp":"A","text":"He said "OK", then left.","para":false}]';
+  const segs = parseOrganizeReply(bad);
+  assert.equal(segs[0].text, 'Remember to subscribe to "Alchemy Research Lab," and like.');
+  assert.equal(segs.length, 2);
+  assert.equal(repairQuotes('{"a":"x \\"y\\" z"}'), '{"a":"x \\"y\\" z"}');
+});
+
+test('修不好的 JSON 給出白話建議', async () => {
+  const { parseOrganizeReply } = await import('../../app/js/claude.js');
+  assert.throws(() => parseOrganizeReply('[{"t":0 "text":"a"}]'), /引號改用/);
+});

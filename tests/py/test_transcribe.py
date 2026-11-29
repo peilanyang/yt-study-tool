@@ -35,6 +35,18 @@ def test_pick_track_auto_original_not_translation():
     assert t.pick_track(info2) == ("auto", "en-orig")
 
 
+def test_pick_track_chinese_video_ignores_english_translation():
+    # 中文影片附作者上傳的英文翻譯字幕：不用英文，改用中文自動字幕；沒有就交給語音轉文字
+    info = {"language": "zh", "subtitles": {"en": [{}]}, "automatic_captions": {"zh": [{}], "en": [{}]}}
+    assert t.pick_track(info) == ("auto", "zh")
+    assert t.pick_track({"language": "zh", "subtitles": {"en": [{}]}, "automatic_captions": {}}) is None
+    # YouTube 沒回報語言：標題有中文字就當中文影片
+    info2 = {"title": "美國月燒千億利息！", "subtitles": {"en": [{}]}, "automatic_captions": {}}
+    assert t.pick_track(info2) is None
+    # 語言不明、標題也不是中文：照舊用任一人工字幕
+    assert t.pick_track({"title": "Pivot tables", "subtitles": {"fr": [{}]}}) == ("manual", "fr")
+
+
 def test_pick_track_none():
     assert t.pick_track({"subtitles": {}, "automatic_captions": {}}) is None
     assert t.pick_track({}) is None

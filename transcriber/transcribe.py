@@ -68,13 +68,19 @@ def lang_base(code: str) -> str:
 def pick_track(info: dict, prefer: str | None = None) -> tuple[str, str] | None:
     """選字幕軌，回傳 (種類, 語言代碼)。種類為 manual 或 auto。
 
-    人工字幕優先；語言優先順序：指定語言 → 影片原始語言 → 英文 → 中文 → 任一。
+    人工字幕優先；語言優先順序：指定語言 → 影片原始語言；原始語言不明時才用 英文 → 中文 → 任一。
+    原始語言已知時，不用其他語言的人工字幕（常是作者上傳的翻譯，例如中文影片附英文字幕），
+    改找原始語言的自動字幕，再沒有就交給語音轉文字。
+    YouTube 沒回報語言時，標題有中文字就當作中文影片。
     自動字幕只取原始語言那一軌（其他是 YouTube 機器翻譯，不用）。
     """
     manual = {k: v for k, v in (info.get("subtitles") or {}).items() if k != "live_chat" and v}
     auto = {k: v for k, v in (info.get("automatic_captions") or {}).items() if v}
     original = lang_base(info.get("language") or "")
-    order = [x for x in (prefer, original, "en", "zh") if x]
+    if not original and re.search(r"[一-鿿]", info.get("title") or ""):
+        original = "zh"
+    known = prefer or original
+    order = [x for x in (prefer, original) if x] if known else ["en", "zh"]
 
     def find(keys, want):
         for k in keys:
@@ -86,7 +92,7 @@ def pick_track(info: dict, prefer: str | None = None) -> tuple[str, str] | None:
         k = find(manual, want)
         if k:
             return ("manual", k)
-    if manual:
+    if manual and not known:
         return ("manual", sorted(manual)[0])
     # 自動字幕：原始語言的 ASR 軌，代碼通常是 "en" 或 "en-orig"
     for want in [original or prefer or "en"]:
