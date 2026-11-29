@@ -126,7 +126,7 @@ test('讀入資料：只保留已知欄位，壞資料丟掉', () => {
   assert.equal(normalizeArticle(null), null);
   assert.equal(normalizeArticle({ paras: [] }), null);
   const a = normalizeArticle({ paras: [{ id: 'x', kind: 'evil', t: -5, sp: '<b>', text: 'hi', zh: 1, zhStale: 'yes', src: [1, 'a'], extra: 1 }, { text: 3 }] });
-  assert.deepEqual(a.paras, [{ id: 'x', kind: 'tr', t: 0, sp: '', text: 'hi', zh: '1', zhStale: false, src: [1] }]);
+  assert.deepEqual(a.paras, [{ id: 'x', kind: 'tr', t: 0, sp: '', text: 'hi', fmt: [], zh: '1', zhFmt: [], zhStale: false, src: [1] }]);
   const st = normalizeState({ videos: { v1: { ytId: 'dQw4w9WgXcQ', segs: [{ t: 0, text: 'a' }], article: { paras: [{ id: 'q', kind: 'mine', text: 'm' }] } } } });
   assert.equal(st.videos.v1.article.paras[0].kind, 'mine');
 });
@@ -141,4 +141,33 @@ test('復原 / 重做', () => {
   assert.equal(h.redo('a'), 'b');
   h.push('x');
   assert.equal(h.canRedo(), false);
+});
+
+test('文字格式跟著段落編輯：修改、分段、合併、重新翻譯', () => {
+  const paras = [
+    { id: 'a', kind: 'tr', t: 0, sp: 'A', text: '重要的步驟', fmt: [{ s: 0, e: 2, u: true }], zh: '', zhStale: false, src: [0] },
+    { id: 'b', kind: 'tr', t: 10, sp: 'A', text: '下一段', fmt: [{ s: 0, e: 3, c: 'r' }], zh: '', zhStale: false, src: [1] },
+  ];
+  // 只改格式也算修改
+  assert.equal(setText(paras, 'a', 'text', '重要的步驟', [{ s: 3, e: 5, c: 'b' }]), true);
+  assert.deepEqual(paras[0].fmt, [{ s: 3, e: 5, c: 'b' }]);
+  assert.equal(setText(paras, 'a', 'text', '重要的步驟', [{ s: 3, e: 5, c: 'b' }]), false);
+  // 沒給格式：在前面加字，格式往後移
+  setText(paras, 'a', 'text', '很重要的步驟');
+  assert.deepEqual(paras[0].fmt, [{ s: 4, e: 6, c: 'b' }]);
+  // 分段：後半段帶走自己的格式
+  const nb = splitPara(paras, 'a', 4);
+  assert.equal(paras[0].text, '很重要的'); assert.deepEqual(paras[0].fmt, []);
+  assert.equal(paras[1].text, '步驟'); assert.deepEqual(paras[1].fmt, [{ s: 0, e: 2, c: 'b' }]);
+  // 合併：後段格式位置往後移
+  mergeNext(paras, nb);
+  assert.equal(paras[1].text, '步驟下一段');
+  assert.deepEqual(paras[1].fmt, [{ s: 0, e: 2, c: 'b' }, { s: 2, e: 5, c: 'r' }]);
+  // 英文合併中間加空白
+  const en = [{ id: 'x', kind: 'tr', t: 0, text: 'Hello', fmt: [], zh: '' }, { id: 'y', kind: 'tr', t: 1, text: 'world', fmt: [{ s: 0, e: 5, u: true }], zh: '' }];
+  mergeNext(en, 'x');
+  assert.equal(en[0].text, 'Hello world'); assert.deepEqual(en[0].fmt, [{ s: 6, e: 11, u: true }]);
+  // 貼上新翻譯：中文格式清掉
+  const z = [{ id: 'z', kind: 'tr', t: 0, text: 'a', zh: '舊', zhFmt: [{ s: 0, e: 1, c: 'r' }] }];
+  setZh(z, 'z', '新'); assert.deepEqual(z[0].zhFmt, []);
 });

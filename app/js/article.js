@@ -1,6 +1,7 @@
 // 整篇文章（F12）：段落產生、編輯操作、復原 / 重做。純函式，不碰瀏覽器 API，方便測試。
 // 編輯結果另存在 v.article，原始逐字稿 v.segs 不動；v.article 為 null 表示尚未編輯。
 'use strict';
+import { normFmt, sameFmt, adjustFmt, sliceFmt, concatFmt, trimRich } from './richtext.js';
 import { uid } from './util.js';
 
 const CJK = /[⺀-鿿　-〿＀-￯]/;
@@ -48,14 +49,20 @@ export function ensureArticle(v) {
 const find = (paras, id) => paras.findIndex((p) => p.id === id);
 
 /** 修改文字。改了原文且有翻譯 → 翻譯標示「原文已修改」。回傳是否有變更。 */
-export function setText(paras, id, field, value) {
+export function setText(paras, id, field, value, fmt) {
   const p = paras[find(paras, id)];
   if (!p || (field !== 'text' && field !== 'zh')) return false;
-  value = String(value || '').trim().slice(0, 20000);
-  if (!value || p[field] === value) return false;
+  const fk = field === 'text' ? 'fmt' : 'zhFmt';
+  const raw = String(value || '').slice(0, 20000);
+  const r = trimRich(raw, fmt === undefined ? adjustFmt(p[field], raw, p[fk]) : fmt);
+  value = r.text;
+  if (!value) return false;
+  const textChanged = p[field] !== value;
+  if (!textChanged && sameFmt(p[fk] || [], r.fmt)) return false;
   p[field] = value;
-  if (field === 'text' && p.zh) p.zhStale = true;
-  if (field === 'zh') p.zhStale = false;
+  p[fk] = r.fmt;
+  if (textChanged && field === 'text' && p.zh) p.zhStale = true;
+  if (textChanged && field === 'zh') p.zhStale = false;
   return true;
 }
 
@@ -72,8 +79,11 @@ export function mergeNext(paras, id) {
   const i = find(paras, id);
   if (i < 0 || i >= paras.length - 1) return false;
   const a = paras[i], b = paras[i + 1];
-  a.text = joinText(a.text, b.text);
-  a.zh = joinText(a.zh, b.zh);
+  const text = joinText(a.text, b.text), zh = joinText(a.zh, b.zh);
+  a.fmt = concatFmt(a.text.trim() ? a.fmt : [], text.length - b.text.trim().length, b.fmt);
+  a.zhFmt = concatFmt(a.zh.trim() ? a.zhFmt : [], zh.length - String(b.zh || '').trim().length, b.zhFmt);
+  a.text = text;
+  a.zh = zh;
   a.zhStale = a.zhStale || b.zhStale || (!!a.zh !== !!b.zh);
   a.src = [...(a.src || []), ...(b.src || [])];
   paras.splice(i + 1, 1);
@@ -88,16 +98,19 @@ export function splitPara(paras, id, offset) {
   const i = find(paras, id);
   if (i < 0) return null;
   const a = paras[i];
-  const left = a.text.slice(0, offset).trim(), right = a.text.slice(offset).trim();
+  const L = trimRich(a.text.slice(0, offset), sliceFmt(a.fmt, 0, offset));
+  const R = trimRich(a.text.slice(offset), sliceFmt(a.fmt, offset, a.text.length));
+  const left = L.text, right = R.text;
   if (!left || !right) return null;
   const next = paras.slice(i + 1).find((p) => p.kind === 'tr');
   const end = next ? next.t : a.t;
   const t = Math.round((a.t + (end - a.t) * (offset / a.text.length)) * 10) / 10;
   const hadZh = !!a.zh;
   a.text = left;
+  a.fmt = L.fmt;
   a.zhStale = hadZh;
   a.src = a.src || [];
-  const b = { id: uid(), kind: a.kind, t, sp: a.sp, text: right, zh: '', zhStale: hadZh, src: [] };
+  const b = { id: uid(), kind: a.kind, t, sp: a.sp, text: right, fmt: R.fmt, zh: '', zhFmt: [], zhStale: hadZh, src: [] };
   paras.splice(i + 1, 0, b);
   return b.id;
 }
@@ -117,6 +130,7 @@ export function setZh(paras, id, zh) {
   zh = String(zh || '').trim().slice(0, 20000);
   if (!p || !zh) return false;
   p.zh = zh;
+  p.zhFmt = [];
   p.zhStale = false;
   return true;
 }
@@ -126,7 +140,7 @@ export function refreshZh(paras, segs) {
   for (const p of paras) {
     if (p.kind !== 'tr' || p.zhStale || !p.src || !p.src.length) continue;
     const zh = p.src.map((i) => segs[i]?.zh || '').reduce(joinText, '');
-    if (zh) p.zh = zh;
+    if (zh && zh !== p.zh) { p.zh = zh; p.zhFmt = []; }
   }
 }
 
@@ -207,7 +221,9 @@ export function normalizeArticle(a) {
       t: Math.max(0, Number(p.t) || 0),
       sp: /^[A-D]$/.test(String(p.sp || '')) ? p.sp : '',
       text: p.text.slice(0, 20000),
+      fmt: normFmt(p.fmt, Math.min(p.text.length, 20000)),
       zh: String(p.zh || '').slice(0, 20000),
+      zhFmt: normFmt(p.zhFmt, Math.min(String(p.zh || '').length, 20000)),
       zhStale: p.zhStale === true,
       src: Array.isArray(p.src) ? p.src.filter(Number.isInteger).slice(0, 5000) : [],
     }));

@@ -18,7 +18,7 @@
   <h1>影片教學工具</h1>
   <span class="grow"></span>
   <span id="backupHint" class="hint"></span>
-  <button id="btnExportMd">匯出 .md</button>
+  <button id="btnExport" title="匯出 Word、PDF 或 Markdown">匯出</button>
   <button id="btnBackup">備份</button>
   <button id="btnRestore">還原</button>
   <input type="file" id="restoreFile" accept=".json,application/json" hidden>
@@ -117,6 +117,7 @@
             <button class="primary" id="bAddNote">儲存筆記</button>
           </div>
         </div>
+        <div class="fmtbar" id="ntFmt" role="toolbar" aria-label="筆記文字格式"><span class="hint">選取筆記文字後：</span></div>
         <div class="body" id="notes"></div>
       </div>
 
@@ -129,6 +130,7 @@
           <button id="arEdit" aria-pressed="false">✎ 編輯</button>
           <button id="arUndo" aria-label="復原" title="復原">↶</button>
           <button id="arRedo" aria-label="重做" title="重做">↷</button>
+          <span class="fmtbar inline" id="arFmt" role="toolbar" aria-label="文章文字格式" hidden></span>
           <button id="arRestore" title="清除所有修改，回到原始逐字稿">還原原始逐字稿</button>
           <div class="seg-group" role="group" aria-label="顯示語言" id="arView">
             <button data-view="o">原文</button>
@@ -137,6 +139,7 @@
           </div>
           <label class="check"><input type="checkbox" id="arFollow" checked> 跟隨播放</label>
           <button id="arCopy">複製全文</button>
+          <button id="arExport">匯出 Word / PDF</button>
         </div>
         <div class="body" id="arBody"></div>
       </div>
@@ -275,6 +278,7 @@
     <img id="lbImg" alt="截圖">
     <div class="row center wrap">
       <span id="lbTime" class="hint"></span>
+      <button class="primary" id="lbAnn">✎ 標註</button>
       <button id="lbSeek">跳到這個時間</button>
       <button id="lbCopy">複製圖片</button>
       <button id="lbDl">下載 PNG</button>
@@ -284,6 +288,75 @@
   </div>
 </dialog>
 
+<!-- 截圖標註（F8） -->
+<dialog id="dlgAnn" aria-label="截圖標註">
+  <div class="ann">
+    <header class="annTop">
+      <strong id="annTitle">截圖</strong>
+      <span id="annSub" class="annSub"></span>
+      <span class="grow"></span>
+      <div class="annZoom" role="group" aria-label="縮放">
+        <button id="annOut" aria-label="縮小">−</button><span id="annPct">100%</span><button id="annIn" aria-label="放大">＋</button>
+      </div>
+      <button id="annUndo" title="復原（Ctrl+Z）">↶ 復原</button>
+      <button id="annRedo" title="重做（Ctrl+Y）">↷ 重做</button>
+      <button id="annClear">清除全部</button>
+      <button id="annOrig" title="回到沒有標註的原圖並儲存">還原原圖</button>
+      <button id="annCancel">取消</button>
+      <button id="annSave" class="primary">儲存</button>
+    </header>
+    <div class="annMain">
+      <nav class="annTools" aria-label="標註工具">
+        <button data-tool="select" title="點圖形選取，拖曳移動，Delete 刪除；文字可雙擊修改">⬚<br>選取</button>
+        <button data-tool="rect">▭<br>方框</button>
+        <button data-tool="ellipse">◯<br>圈圈</button>
+        <button data-tool="line" title="按住 Shift 畫水平或垂直線">╱<br>線條</button>
+        <button data-tool="arrow">↗<br>箭頭</button>
+        <button data-tool="text">T<br>文字</button>
+        <button data-tool="num">①<br>標號</button>
+        <button data-tool="hl"><span class="hlIcon"></span><br>螢光筆</button>
+        <div class="sep"></div>
+        <div class="lbl">顏色</div>
+        <div class="annColors"></div>
+        <div class="lbl">粗細</div>
+        <button data-w="thin">細</button><button data-w="mid">中</button><button data-w="thick">粗</button>
+      </nav>
+      <section class="annStage">
+        <div class="annScroll" id="annScroll"><div class="annWrap" id="annWrap"><canvas id="annCanvas"></canvas><input id="annText" type="text" hidden aria-label="標註文字" placeholder="輸入文字，Enter 完成"></div></div>
+        <div class="annCap">
+          <label for="annNote">截圖說明（會存進這則筆記）</label>
+          <input id="annNote" type="text">
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<!-- 匯出（F9） -->
+<dialog id="dlgExport" aria-labelledby="exTitle">
+  <div class="box">
+    <h2 id="exTitle">匯出</h2>
+    <p class="hint" id="exVideo"></p>
+    <h3>要包含的內容</h3>
+    <label class="check big"><input type="checkbox" id="exNotes"> 筆記 <span class="hint" id="exNotesInfo"></span></label>
+    <label class="check big"><input type="checkbox" id="exShots"> 截圖（含標註）<span class="hint" id="exShotsInfo"></span></label>
+    <label class="check big"><input type="checkbox" id="exTr"> 逐字稿 <span class="hint" id="exTrInfo"></span></label>
+    <div class="row">
+      <label for="exLang" class="small">逐字稿語言</label>
+      <select id="exLang"><option value="bi">雙語（原文＋中文）</option><option value="o">只有原文</option><option value="z">只有中文</option></select>
+      <span class="hint" id="exLangHint"></span>
+    </div>
+    <p class="hint">每個時間都是可點的 YouTube 連結；筆記與文章的底線、紅字、藍字會保留。</p>
+    <div class="row wrap end">
+      <button data-close>取消</button>
+      <button id="exMd" title="v1 格式：筆記＋原始逐字稿，不含截圖">Markdown (.md)</button>
+      <button id="exPdf">列印 / 另存 PDF</button>
+      <button class="primary" id="exDocx">下載 Word (.docx)</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="printRoot"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
