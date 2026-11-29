@@ -67,6 +67,12 @@ def test_ai_dubbed_video_uses_original_audio_language():
     assert "original" in t.AUDIO_FORMAT.split("/")[0]
 
 
+def test_is_out_of_memory():
+    assert t.is_out_of_memory(RuntimeError("mkl_malloc: failed to allocate memory"))
+    assert t.is_out_of_memory(MemoryError())
+    assert not t.is_out_of_memory(RuntimeError("file not found"))
+
+
 def test_pick_track_none():
     assert t.pick_track({"subtitles": {}, "automatic_captions": {}}) is None
     assert t.pick_track({}) is None

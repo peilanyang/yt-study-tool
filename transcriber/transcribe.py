@@ -65,6 +65,11 @@ def lang_base(code: str) -> str:
     return (code or "").split("-")[0].lower()
 
 
+def is_out_of_memory(e: BaseException) -> bool:
+    """載入或執行模型時記憶體不足（例如 mkl_malloc: failed to allocate memory）"""
+    return isinstance(e, MemoryError) or "alloc" in str(e).lower() or "out of memory" in str(e).lower()
+
+
 def is_dubbed(info: dict) -> bool:
     """影片有 YouTube AI 自動配音（音軌說明含 dubbed）"""
     return any("dubbed" in (f.get("format_note") or "").lower() for f in info.get("formats") or [])
@@ -430,7 +435,14 @@ def process_url(url: str, args) -> Path | None:
         say("  請確認已執行 install.bat（含 Deno），或再執行一次 install.bat 更新 yt-dlp。")
         return None
     try:
-        entries, detected = transcribe_audio(audio, lang, model_key, info.get("duration"))
+        try:
+            entries, detected = transcribe_audio(audio, lang, model_key, info.get("duration"))
+        except Exception as e:
+            if model_key != "accurate" or not is_out_of_memory(e):
+                raise
+            say("\n  ⚠ 記憶體不夠載入「準確」模式，自動改用「快速」模式重試。")
+            say("    想用準確模式：先關掉其他程式（瀏覽器分頁、Evernote 等）再重跑一次。")
+            entries, detected = transcribe_audio(audio, lang, "fast", info.get("duration"))
     except Exception as e:
         say(f"\n  ✗ 語音轉文字失敗：{type(e).__name__}: {e}")
         say("  已下載的聲音先保留，下次重跑不用再下載。請把這段訊息截圖給 Claude，或再執行一次 install.bat。")
