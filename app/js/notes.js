@@ -6,6 +6,8 @@ import { shots, shotUrl, forgetShotUrl } from './store.js';
 import * as player from './player.js';
 import * as capture from './capture.js';
 import { initAnnotate, openAnnotate } from './annotateView.js';
+import { fromDom, toHtml } from './richtext.js';
+import { enhance, bindToolbar, focusedEditor, TOOLBAR_HTML } from './richEdit.js';
 
 let ctx;
 let freshId = null; // 剛截圖、等待寫筆記的那則
@@ -31,6 +33,9 @@ export function initNotes(c) {
     $('#bStopCap').hidden = !on;
   });
   initLightbox();
+  $('#ntFmt').insertAdjacentHTML('beforeend', TOOLBAR_HTML);
+  bindToolbar($('#ntFmt'), () => focusedEditor('#notes .ned'));
+  enhance($('#notes'), '.ned');
   initAnnotate(ctx, () => { render(); renderShots(); });
   setInterval(() => { const l = $('#noteInLabel'); if (l && player.isReady()) l.textContent = `新筆記（會記下目前時間 ${fmt(player.now())}）`; }, 1000);
 }
@@ -72,7 +77,7 @@ async function takeShot() {
     ctx.switchTab('nt');
     await render();
     if (document.fullscreenElement) { toast(`已截圖 ${fmt(t)}，離開全螢幕後可寫筆記`); return; }
-    const ta = $(`#notes textarea[data-note="${n.id}"]`);
+    const ta = $(`#notes .ned[data-note="${n.id}"]`);
     if (ta) { ta.scrollIntoView({ block: 'nearest' }); ta.focus(); }
   } catch (e) {
     toast(e.message);
@@ -100,8 +105,8 @@ export async function render() {
         <button class="ghost" data-del="${n.id}" aria-label="刪除這則筆記">刪除</button>
       </div>
       ${n.shotId ? html`<img data-shot="${n.shotId}" data-zoom="${n.id}" alt="${fmt(n.t)} 的截圖">` : ''}
-      ${n.shotId ? html`<label class="label" for="ta-${n.id}">這張截圖的筆記</label>` : ''}
-      <textarea id="ta-${n.id}" data-note="${n.id}" rows="${Math.min(8, Math.max(2, n.text.split('\n').length))}" placeholder="${fresh ? '寫下這個畫面在做什麼…（Enter 儲存，Esc 略過）' : '筆記內容'}" ${n.shotId ? '' : raw('aria-label="筆記內容"')}>${n.text}</textarea>
+      ${n.shotId ? html`<div class="label" id="lb-${n.id}">這張截圖的筆記</div>` : ''}
+      <div class="ned" id="ta-${n.id}" data-note="${n.id}" contenteditable="true" role="textbox" aria-multiline="true" data-ph="${fresh ? '寫下這個畫面在做什麼…（Enter 儲存，Esc 略過）' : '筆記內容'}" ${n.shotId ? raw(`aria-labelledby="lb-${n.id}"`) : raw('aria-label="筆記內容"')}>${raw(toHtml(n.text, n.fmt))}</div>
       ${fresh ? html`<div class="row">
         <label class="check"><input type="checkbox" id="pauseOnShot" ${pause ? 'checked' : ''}> 截圖後暫停影片</label>
         <span class="grow"></span>
@@ -150,18 +155,29 @@ async function deleteNote(n) {
 
 let inputTimer;
 function onNotesInput(e) {
-  const id = e.target.dataset.note;
-  if (!id) return;
-  const n = findNote(id);
-  n.text = e.target.value;
+  const el = e.target.closest?.('.ned[data-note]');
+  if (!el) return;
+  const n = findNote(el.dataset.note);
+  if (!n) return;
+  const { text, fmt } = fromDom(el);
+  n.text = text;
+  if (fmt.length) n.fmt = fmt; else delete n.fmt;
   n.updatedAt = Date.now();
   clearTimeout(inputTimer);
   inputTimer = setTimeout(() => { ctx.touch(); renderShots(); }, 400);
 }
 
 function onNotesKey(e) {
-  const id = e.target.dataset.note;
-  if (!id || id !== freshId) return;
+  const el = e.target.closest?.('.ned[data-note]');
+  if (!el) return;
+  const id = el.dataset.note;
+  if (e.key === 'Enter' && (e.shiftKey || id !== freshId)) {
+    // 換行用 <br>，不讓瀏覽器插入 <div>
+    e.preventDefault();
+    document.execCommand('insertLineBreak');
+    return;
+  }
+  if (id !== freshId) return;
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); freshId = null; ctx.touch(); render(); renderShots(); toast('已儲存截圖筆記'); }
   if (e.key === 'Escape') { e.preventDefault(); freshId = null; render(); }
 }

@@ -117,6 +117,7 @@
             <button class="primary" id="bAddNote">儲存筆記</button>
           </div>
         </div>
+        <div class="fmtbar" id="ntFmt" role="toolbar" aria-label="筆記文字格式"><span class="hint">選取筆記文字後：</span></div>
         <div class="body" id="notes"></div>
       </div>
 
@@ -129,6 +130,7 @@
           <button id="arEdit" aria-pressed="false">✎ 編輯</button>
           <button id="arUndo" aria-label="復原" title="復原">↶</button>
           <button id="arRedo" aria-label="重做" title="重做">↷</button>
+          <span class="fmtbar inline" id="arFmt" role="toolbar" aria-label="文章文字格式" hidden></span>
           <button id="arRestore" title="清除所有修改，回到原始逐字稿">還原原始逐字稿</button>
           <div class="seg-group" role="group" aria-label="顯示語言" id="arView">
             <button data-view="o">原文</button>

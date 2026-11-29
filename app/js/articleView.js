@@ -1,7 +1,9 @@
 // 整篇文章（F12）畫面：閱讀、編輯、復原 / 重做、還原原始逐字稿、單段重新翻譯。
 // 版面：左邊文章、右邊小播放器（同一個 YouTube 播放器，只用 CSS 換位置，不重新載入）。
 'use strict';
-import { $, $$, html, setHtml, fmt, toast } from './util.js';
+import { $, $$, html, raw, setHtml, fmt, toast } from './util.js';
+import { fromDom, toHtml, trimRich, sameFmt } from './richtext.js';
+import { enhance, bindToolbar, focusedEditor, selOffsets, TOOLBAR_HTML } from './richEdit.js';
 import {
   getParas, ensureArticle, setText, removePara, mergeNext, splitPara, insertMine, setZh,
   chapterSlots, paraIndexAt, buildParaTranslatePrompt, cleanParaReply, toPlainText, History,
@@ -41,6 +43,9 @@ export function initArticle(c) {
   body.addEventListener('focusin', (e) => { if (e.target.dataset.f) focusSnap = snap(); });
   body.addEventListener('focusout', onBlur);
   body.addEventListener('keydown', onKey);
+  enhance(body, 'p[data-f]');
+  $('#arFmt').innerHTML = TOOLBAR_HTML;
+  bindToolbar($('#arFmt'), () => focusedEditor('#arBody p[data-f]'));
   document.addEventListener('selectionchange', trackCaret);
   $('#arNoteSave').addEventListener('click', saveNote);
   $('#arNoteIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveNote(); } });
@@ -95,7 +100,7 @@ export function render() {
   eb.setAttribute('aria-pressed', String(editing));
   eb.textContent = editing ? '✓ 完成編輯' : '✎ 編輯';
   eb.className = editing ? 'primary' : '';
-  $('#arUndo').hidden = $('#arRedo').hidden = !editing;
+  $('#arUndo').hidden = $('#arRedo').hidden = $('#arFmt').hidden = !editing;
   $('#arUndo').disabled = !history.canUndo();
   $('#arRedo').disabled = !history.canRedo();
   $('#arRestore').hidden = !v.article;
@@ -136,7 +141,7 @@ function paraHtml(v, p, i, view, total) {
   if (p.kind === 'mine') {
     return html`<section class="ap mine" data-id="${p.id}">
       <span class="lbl">我的補充</span>
-      <div><p class="at" data-f="text" data-id="${p.id}" contenteditable="${ce}" data-ph="寫下你的補充…">${p.text}</p>${tools}</div>
+      <div><p class="at" data-f="text" data-id="${p.id}" contenteditable="${ce}" data-ph="寫下你的補充…">${raw(toHtml(p.text, p.fmt))}</p>${tools}</div>
     </section>`;
   }
   const showZh = view !== 'o' && p.zh;
@@ -150,8 +155,8 @@ function paraHtml(v, p, i, view, total) {
     <button class="ts" data-seek="${p.t}" title="從這裡播放">▶ ${fmt(p.t)}</button>
     <div>
       ${who}
-      ${showO ? html`<p class="at" data-f="text" data-id="${p.id}" contenteditable="${ce}">${p.text}</p>` : ''}
-      ${showZh ? html`<p class="az ${view === 'z' ? 'main' : ''}" data-f="zh" data-id="${p.id}" contenteditable="${ce}">${p.zh}</p>` : ''}
+      ${showO ? html`<p class="at" data-f="text" data-id="${p.id}" contenteditable="${ce}">${raw(toHtml(p.text, p.fmt))}</p>` : ''}
+      ${showZh ? html`<p class="az ${view === 'z' ? 'main' : ''}" data-f="zh" data-id="${p.id}" contenteditable="${ce}">${raw(toHtml(p.zh, p.zhFmt))}</p>` : ''}
       ${stale}${needTr}${tools}
     </div>
   </section>`;
@@ -190,22 +195,23 @@ function onBlur(e) {
   if (!el.dataset || !el.dataset.f || el.contentEditable !== 'true') return;
   if (el.dataset.done) return; // 已經由 Enter 分段處理過；重畫時舊元素被移除也會觸發 blur，不能再存一次
   const v = ctx.cur();
-  const val = el.textContent.trim();
+  const { text: val, fmt: valFmt } = readRich(el);
+  const fk = el.dataset.f === 'text' ? 'fmt' : 'zhFmt';
   const before = focusSnap;
   focusSnap = null;
   if (!val) {
     // 我的補充清空 = 刪掉這段；逐字稿段落不允許清空
     const p = getParas(v).find((x) => x.id === el.dataset.id);
     if (p && p.kind === 'mine') { apply((ps) => removePara(ps, p.id), before); return; }
-    el.textContent = p ? p[el.dataset.f] : '';
+    el.innerHTML = p ? toHtml(p[el.dataset.f], p[fk]) : '';
     return;
   }
   const cur = getParas(v).find((x) => x.id === el.dataset.id);
-  if (!cur || cur[el.dataset.f] === val) return; // 沒改：不另存（維持「未編輯」）
+  if (!cur || (cur[el.dataset.f] === val && sameFmt(cur[fk], valFmt))) return; // 沒改：不另存（維持「未編輯」）
   const paras = ensureArticle(v);
   const p = paras.find((x) => x.id === el.dataset.id);
   const staleBefore = p.zhStale;
-  if (!setText(paras, el.dataset.id, el.dataset.f, val)) return;
+  if (!setText(paras, el.dataset.id, el.dataset.f, val, valFmt)) return;
   history.push(before);
   // 焦點移到另一段文字時先不重畫，避免打斷輸入；翻譯狀態有變才重畫
   const needRender = p.zhStale !== staleBefore;
@@ -217,6 +223,7 @@ function onKey(e) {
   const el = e.target;
   if (!el.dataset || !el.dataset.f) return;
   if (e.key === 'Escape') { e.preventDefault(); el.blur(); return; }
+  if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); document.execCommand('insertLineBreak'); return; }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     if (el.dataset.f !== 'text') { el.blur(); return; }
@@ -228,7 +235,8 @@ function onKey(e) {
     focusSnap = null;
     const v = ctx.cur();
     const paras = ensureArticle(v);
-    setText(paras, id, 'text', el.textContent.trim());
+    const r = readRich(el);
+    setText(paras, id, 'text', r.text, r.fmt);
     const newId = splitPara(paras, id, offset);
     if (!newId) { if (before !== snap()) { history.push(before); commit(v, false); } el.blur(); return; }
     history.push(before);
@@ -272,13 +280,18 @@ function focusPara(id, atStart = false) {
   sel.removeAllRanges(); sel.addRange(r);
 }
 
+/** 編輯框的文字與格式（去掉頭尾空白） */
+function readRich(el) {
+  const r = fromDom(el);
+  return trimRich(r.text, r.fmt);
+}
+
+/** 游標在去掉頭尾空白後文字中的位置 */
 function caretOffset(el) {
-  const sel = getSelection();
-  if (!sel.rangeCount || !el.contains(sel.anchorNode)) return -1;
-  const r = document.createRange();
-  r.selectNodeContents(el);
-  r.setEnd(sel.anchorNode, sel.anchorOffset);
-  return r.toString().length;
+  const off = selOffsets(el);
+  if (!off) return -1;
+  const t = fromDom(el).text;
+  return Math.max(0, off.s - (t.length - t.trimStart().length));
 }
 
 function trackCaret() {

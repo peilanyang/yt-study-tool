@@ -2,6 +2,7 @@
 'use strict';
 import { uid } from './util.js';
 import { normalizeAnn } from './annotate.js';
+import { normFmt } from './richtext.js';
 import { normalizeArticle } from './article.js';
 
 export const SCHEMA = 2;
@@ -47,6 +48,7 @@ export function normalizeState(input) {
         id: String(n.id),
         t: n.t == null ? null : Math.max(0, Number(n.t) || 0),
         text: String(n.text || ''),
+        ...(Array.isArray(n.fmt) && n.fmt.length ? { fmt: normFmt(n.fmt, String(n.text || '').length) } : {}),
         shotId: n.shotId ? String(n.shotId) : null,
         ...(n.shotId && Array.isArray(n.ann) && n.ann.length ? { ann: normalizeAnn(n.ann) } : {}),
         created: Number(n.created) || now,

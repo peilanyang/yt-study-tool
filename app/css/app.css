@@ -110,6 +110,9 @@ mark { background: #fde68a; }
 .note .h .ghost { min-height: 28px; font-size: 12px; }
 .note img { width: 100%; max-height: 220px; object-fit: contain; background: #e7e5e0; border-radius: 8px; border: 1px solid var(--line2); cursor: zoom-in; }
 .note textarea { min-height: 44px; }
+.ned { min-height: 44px; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 10px; background: #fff; white-space: pre-wrap; word-break: break-word; outline: none; }
+.ned:focus { border-color: var(--acc); box-shadow: 0 0 0 2px #c2410c33; }
+.ned:empty::before { content: attr(data-ph); color: var(--mute); }
 .note .label { font-size: 12px; color: #44505c; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding-top: 6px; }
@@ -271,3 +274,13 @@ body.article #arNoteBox { display: flex; }
 .annCap { display: flex; flex-direction: column; gap: 6px; max-width: 960px; width: 100%; align-self: center; }
 .annCap label { font-size: 13px; color: #a1a1aa; }
 .annCap input { height: 42px; border: 1px solid #52525b; background: #1c1c1f; color: #f4f4f5; border-radius: 8px; padding: 0 12px; }
+
+/* 文字格式（F14） */
+.fu { text-decoration: underline; text-underline-offset: 3px; }
+.fr { color: #dc2626; }
+.fb { color: #2563eb; }
+.fmtbar { display: flex; gap: 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.fmtbar.inline { padding: 0; border: 0; }
+.fmtbar button { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.fmtbar .mk-r { color: #dc2626; font-weight: 700; }
+.fmtbar .mk-b { color: #2563eb; font-weight: 700; }

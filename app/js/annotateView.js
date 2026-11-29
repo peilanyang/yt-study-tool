@@ -3,6 +3,7 @@
 import { $, $$, fmt, toast } from './util.js';
 import { shots, shotsOrig, forgetShotUrl } from './store.js';
 import { History } from './article.js';
+import { adjustFmt } from './richtext.js';
 import {
   COLORS, COLOR_NAMES, strokePx, fontPx, normalizeAnn, nextNum, shapeFromDrag, hitTest, moveShape, drawShapes, canvasMeasure,
 } from './annotate.js';
@@ -269,7 +270,11 @@ async function save() {
     }
   } catch (err) { toast('儲存失敗：' + err.message); return; }
   const text = $('#annNote').value;
-  if (text !== note.text) note.text = text;
+  if (text !== note.text) {
+    const f = adjustFmt(note.text, text, note.fmt);
+    note.text = text;
+    if (f.length) note.fmt = f; else delete note.fmt;
+  }
   note.updatedAt = Date.now();
   forgetShotUrl(id);
   ctx.touch();
