@@ -8,6 +8,7 @@ import { initPlaylist, renderSide, openAdd } from './playlist.js';
 import { initTranscript, render as renderTranscript, openGen } from './transcript.js';
 import { initNotes, render as renderNotes, renderShots, addNote, resetFresh } from './notes.js';
 import { initBackup, updateHint } from './backup.js';
+import { initExport } from './exportView.js';
 import * as article from './articleView.js';
 
 const ctx = {
@@ -142,6 +143,7 @@ async function start() {
   initTranscript(ctx);
   initNotes(ctx);
   initBackup(ctx);
+  initExport(ctx);
   article.initArticle(ctx);
   renderAll();
   if (ctx.state.current) openVideo(ctx.state.current);

@@ -13,7 +13,6 @@ export function initBackup(c) {
   $('#btnBackup').addEventListener('click', backup);
   $('#btnRestore').addEventListener('click', () => $('#restoreFile').click());
   $('#restoreFile').addEventListener('change', restore);
-  $('#btnExportMd').addEventListener('click', exportMd);
   updateHint();
 }
 
@@ -66,7 +65,7 @@ async function restore(e) {
   }
 }
 
-function exportMd() {
+export function exportMd() {
   const v = ctx.cur();
   if (!v) { toast('請先選擇影片'); return; }
   download(safeName(v.title || v.ytId) + '.md', new Blob([toMarkdown(v)], { type: 'text/markdown' }));

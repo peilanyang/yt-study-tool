@@ -18,7 +18,7 @@
   <h1>影片教學工具</h1>
   <span class="grow"></span>
   <span id="backupHint" class="hint"></span>
-  <button id="btnExportMd">匯出 .md</button>
+  <button id="btnExport" title="匯出 Word、PDF 或 Markdown">匯出</button>
   <button id="btnBackup">備份</button>
   <button id="btnRestore">還原</button>
   <input type="file" id="restoreFile" accept=".json,application/json" hidden>
@@ -139,6 +139,7 @@
           </div>
           <label class="check"><input type="checkbox" id="arFollow" checked> 跟隨播放</label>
           <button id="arCopy">複製全文</button>
+          <button id="arExport">匯出 Word / PDF</button>
         </div>
         <div class="body" id="arBody"></div>
       </div>
@@ -331,6 +332,31 @@
   </div>
 </dialog>
 
+<!-- 匯出（F9） -->
+<dialog id="dlgExport" aria-labelledby="exTitle">
+  <div class="box">
+    <h2 id="exTitle">匯出</h2>
+    <p class="hint" id="exVideo"></p>
+    <h3>要包含的內容</h3>
+    <label class="check big"><input type="checkbox" id="exNotes"> 筆記 <span class="hint" id="exNotesInfo"></span></label>
+    <label class="check big"><input type="checkbox" id="exShots"> 截圖（含標註）<span class="hint" id="exShotsInfo"></span></label>
+    <label class="check big"><input type="checkbox" id="exTr"> 逐字稿 <span class="hint" id="exTrInfo"></span></label>
+    <div class="row">
+      <label for="exLang" class="small">逐字稿語言</label>
+      <select id="exLang"><option value="bi">雙語（原文＋中文）</option><option value="o">只有原文</option><option value="z">只有中文</option></select>
+      <span class="hint" id="exLangHint"></span>
+    </div>
+    <p class="hint">每個時間都是可點的 YouTube 連結；筆記與文章的底線、紅字、藍字會保留。</p>
+    <div class="row wrap end">
+      <button data-close>取消</button>
+      <button id="exMd" title="v1 格式：筆記＋原始逐字稿，不含截圖">Markdown (.md)</button>
+      <button id="exPdf">列印 / 另存 PDF</button>
+      <button class="primary" id="exDocx">下載 Word (.docx)</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="printRoot"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

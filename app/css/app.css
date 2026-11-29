@@ -284,3 +284,24 @@ body.article #arNoteBox { display: flex; }
 .fmtbar button { min-height: 30px; padding: 0 10px; font-size: 13px; }
 .fmtbar .mk-r { color: #dc2626; font-weight: 700; }
 .fmtbar .mk-b { color: #2563eb; font-weight: 700; }
+
+/* 匯出（F9） */
+.check.big { font-size: 14px; color: var(--ink); gap: 8px; }
+#printRoot { display: none; }
+@media print {
+  @page { size: A4; margin: 18mm 16mm; }
+  body.printing { background: #fff; height: auto; }
+  body.printing > *:not(#printRoot) { display: none !important; }
+  body.printing #printRoot { display: block; font: 11pt/1.7 "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; color: #1f2328; }
+  #printRoot h1 { font-size: 20pt; margin: 0 0 6pt; }
+  #printRoot h2 { font-size: 15pt; color: #9a3412; margin: 18pt 0 6pt; break-after: avoid; }
+  #printRoot h3 { font-size: 13pt; margin: 14pt 0 4pt; break-after: avoid; }
+  #printRoot p { margin: 0 0 6pt; orphans: 2; widows: 2; }
+  #printRoot p.zh { margin-top: -4pt; }
+  #printRoot p.mine { background: #f0fdf4; border-left: 3pt solid #86efac; padding: 4pt 8pt; }
+  #printRoot a { color: #9a3412; }
+  #printRoot figure { margin: 4pt 0 10pt; break-inside: avoid; }
+  #printRoot img { display: block; max-width: 100%; max-height: 240mm; }
+}
+#dlgExport .box select#exLang { width: auto; height: 36px; }
+#dlgExport label[for=exLang] { white-space: nowrap; }
