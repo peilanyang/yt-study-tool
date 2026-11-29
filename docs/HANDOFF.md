@@ -18,6 +18,8 @@ YouTube 教學影片學習工具：貼網址 → 取得逐字稿（標點、分�
 - Git：完成。GitHub 公開儲存庫 https://github.com/peilanyang/yt-study-tool ；使用者專案資料夾已是它的本機複本（main 追蹤 origin/main）。
 - 程式碼：T04 完成並合併到 main（2026-11-26，使用者 Windows 實測通過）。T05（Windows 小程式）已完成並合併（2026-11-28，使用者在 Windows 實測：中文無字幕影片語音轉文字、自動帶入、匯入後點時間跳轉皆 OK）。T14（章節）已完成並合併（2026-11-28，使用者以真實 Claude 回覆驗收 OK）。T15（F12 整篇文章）程式完成於分支 `feature/t15-article`（2026-11-29），單元測試與瀏覽器操作檢查通過，**待使用者 Windows 實測**後才合併到 main。之後候選：T07 截圖標註、T08 Word/PDF 匯出、T13 雲端同步。
 
+T15 實測學到的事（2026-11-29）：YouTube AI 自動配音會讓 yt-dlp 回報的 language 變成配音語言、自動字幕（en-orig）也來自配音；原始語言要看音軌 format_note 含 original 的那條。Claude 回覆偶爾在文字裡用沒跳脫的英文雙引號，已自動修正。
+
 T05 實測學到的事：.bat 只能用 ASCII（pre-commit 會擋）；av 鎖 18（19 與 faster-whisper 1.2.1 不相容）；本機伺服器送 no-cache；模型第一次下載約 1.6GB、慢網路要 30 分鐘以上。
 - 使用者實測回饋已處理：8000 埠被佔用改 8765（scripts/serve.py）、大畫面/全螢幕改善畫質、速度改 0.5/0.75/1/1.5/2、點影片後快捷鍵可用。
 - 已知：很多中文影片沒有 YouTube 字幕（字幕燒在畫面上），只能靠 T05 語音轉文字。

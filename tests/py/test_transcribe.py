@@ -47,6 +47,26 @@ def test_pick_track_chinese_video_ignores_english_translation():
     assert t.pick_track({"title": "Pivot tables", "subtitles": {"fr": [{}]}}) == ("manual", "fr")
 
 
+def test_ai_dubbed_video_uses_original_audio_language():
+    # 中文影片有 YouTube AI 英文配音：language 回報 en、自動字幕是從配音產生的 en-orig
+    info = {
+        "language": "en",
+        "formats": [
+            {"language": "zh-Hant", "format_note": "Chinese (Traditional) original"},
+            {"language": "en-US", "format_note": "American English - dubbed-auto"},
+        ],
+        "subtitles": {},
+        "automatic_captions": {"en-orig": [{}], "en": [{}], "zh-Hant": [{}]},
+    }
+    assert t.original_language(info) == "zh"
+    assert t.is_dubbed(info) is True
+    assert t.pick_track(info) is None  # 交給語音轉文字
+    # 沒有配音，但 -orig 軌不是原始語言：其他自動字幕都是翻譯，不用
+    info2 = {"language": "zh", "subtitles": {}, "automatic_captions": {"en-orig": [{}], "zh-Hant": [{}]}}
+    assert t.pick_track(info2) is None
+    assert "original" in t.AUDIO_FORMAT.split("/")[0]
+
+
 def test_pick_track_none():
     assert t.pick_track({"subtitles": {}, "automatic_captions": {}}) is None
     assert t.pick_track({}) is None
