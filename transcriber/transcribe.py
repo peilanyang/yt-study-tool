@@ -364,6 +364,8 @@ def transcribe_audio(path: Path, lang: str | None, model_key: str, duration: flo
 
 def write_outputs(stem: str, entries: list, chapters: list[dict], lang: str) -> Path:
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    # 語音辨識偶爾把標點輸出成無法解碼的字（U+FFFD），出現的位置幾乎都是句讀，改成逗號
+    entries = [(a, b, t.replace("�", "，")) for a, b, t in entries]
     if lang_base(lang) == "zh":
         entries = [(a, b, to_traditional(t)) for a, b, t in entries]
         chapters = [{**c, "title": to_traditional(c["title"])} for c in chapters]

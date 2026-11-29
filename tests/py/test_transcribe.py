@@ -67,6 +67,12 @@ def test_ai_dubbed_video_uses_original_audio_language():
     assert "original" in t.AUDIO_FORMAT.split("/")[0]
 
 
+def test_write_outputs_replaces_broken_punctuation(tmp_path, monkeypatch):
+    monkeypatch.setattr(t, "OUTPUT", tmp_path)
+    out = t.write_outputs("v [dQw4w9WgXcQ]", [(0, 1, "Hello�world")], [], "en")
+    assert "Hello，world" in out.read_text(encoding="utf-8")
+
+
 def test_is_out_of_memory():
     assert t.is_out_of_memory(RuntimeError("mkl_malloc: failed to allocate memory"))
     assert t.is_out_of_memory(MemoryError())
