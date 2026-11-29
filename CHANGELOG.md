@@ -5,6 +5,7 @@
 ## [未發佈]
 
 ### 修正
+- 選擇字幕資料夾的視窗改從「桌面」開始（原本從「文件」開始要點很多層）；瀏覽器不允許網頁直接指定資料夾路徑。
 - .bat 檔含中文時 cmd.exe 會把指令切壞（安裝失敗、出現 'nv' is not recognized）：.bat 改為純 ASCII，安裝流程與中文訊息移到 install.py；pre-commit 擋含非 ASCII 的 .bat。
 
 ### 新增
