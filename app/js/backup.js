@@ -20,7 +20,7 @@ export function initBackup(c) {
 export function updateHint() {
   const last = ctx.state.lastBackupAt;
   const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
-  const hasData = Object.keys(ctx.state.videos).length > 0;
+  const hasData = Object.keys(ctx.state.videos).length > 0 && !ctx.syncOn?.(); // 開了同步就不提醒（NFR-06）
   $('#backupHint').textContent = hasData && (days === null || days >= 7) ? (days === null ? '⚠ 還沒有備份過' : `⚠ 已 ${days} 天沒備份`) : '';
 }
 

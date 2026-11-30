@@ -18,6 +18,8 @@
   <h1>影片教學工具</h1>
   <span class="grow"></span>
   <span id="backupHint" class="hint"></span>
+  <span id="syncState" class="hint"></span>
+  <button id="btnSync" title="透過 OneDrive / Google 雲端硬碟資料夾，在多台電腦間同步">☁ 同步</button>
   <button id="btnExport" title="匯出 Word、PDF 或 Markdown">匯出</button>
   <button id="btnBackup">備份</button>
   <button id="btnRestore">還原</button>
@@ -328,6 +330,32 @@
           <input id="annNote" type="text">
         </div>
       </section>
+    </div>
+  </div>
+</dialog>
+
+<!-- 雲端同步（F10） -->
+<dialog id="dlgSync" aria-labelledby="syTitle">
+  <div class="box">
+    <h2 id="syTitle">雲端同步</h2>
+    <p>在每台電腦選<strong>同一個</strong>雲端硬碟資料夾（例如 <code>OneDrive\影片學習同步</code>），OneDrive 或 Google 雲端硬碟會把檔案傳到其他電腦。播放清單、逐字稿、整篇文章、筆記、截圖都會同步；顯示語言等設定每台電腦各自保留。</p>
+    <ol class="howto">
+      <li>先在 OneDrive（或 Google 雲端硬碟）裡建立一個空資料夾。</li>
+      <li>按「選擇同步資料夾」選它，瀏覽器問要不要允許時按「允許」或「編輯檔案」。</li>
+      <li>另一台電腦也照做，選同一個資料夾。之後開啟工具或切回這個分頁時會自動同步，修改後約 5 秒寫入。</li>
+    </ol>
+    <table class="kv">
+      <tr><th>同步資料夾</th><td id="syFolder"></td></tr>
+      <tr><th>上次同步</th><td id="syLast"></td></tr>
+    </table>
+    <p class="hint" id="syErr"></p>
+    <p class="hint">提醒：兩台電腦不要同時改同一則筆記；兩台都改過時用較新的，較舊的會存在資料夾的 <code>conflicts</code>。雲端帳號請開兩步驟驗證，不要把同步資料夾分享給別人，也不要放在 Git 儲存庫裡。API 金鑰不會寫進同步資料夾。</p>
+    <div class="row wrap end">
+      <button id="syStop">停止同步</button>
+      <span class="grow"></span>
+      <button data-close>關閉</button>
+      <button id="syNow">立刻同步</button>
+      <button class="primary" id="syPick">選擇同步資料夾</button>
     </div>
   </div>
 </dialog>

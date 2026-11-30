@@ -305,3 +305,8 @@ body.article #arNoteBox { display: flex; }
 }
 #dlgExport .box select#exLang { width: auto; height: 36px; }
 #dlgExport label[for=exLang] { white-space: nowrap; }
+
+/* 雲端同步（F10） */
+table.kv { border-collapse: collapse; font-size: 13.5px; }
+table.kv th { text-align: left; color: var(--mute); font-weight: 500; padding: 2px 16px 2px 0; }
+#syncState { white-space: nowrap; }

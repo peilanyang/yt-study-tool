@@ -9,12 +9,14 @@ import { initTranscript, render as renderTranscript, openGen } from './transcrip
 import { initNotes, render as renderNotes, renderShots, addNote, resetFresh } from './notes.js';
 import { initBackup, updateHint } from './backup.js';
 import { initExport } from './exportView.js';
+import * as sync from './sync.js';
 import * as article from './articleView.js';
 
 const ctx = {
   state: null,
   cur: () => (ctx.state.current ? ctx.state.videos[ctx.state.current] : null),
-  save: () => store.save(ctx.state, (e) => toast('儲存失敗：' + e.message)),
+  save: () => { store.save(ctx.state, (e) => toast('儲存失敗：' + e.message)); sync.onLocalChange(); },
+  syncOn: () => sync.isOn(),
   /** 目前影片有變更：記錄時間並儲存 */
   touch: () => { const v = ctx.cur(); if (v) v.updatedAt = Date.now(); ctx.save(); },
   renderAll,
@@ -144,6 +146,7 @@ async function start() {
   initNotes(ctx);
   initBackup(ctx);
   initExport(ctx);
+  sync.initSync(ctx).then(updateHint);
   article.initArticle(ctx);
   renderAll();
   if (ctx.state.current) openVideo(ctx.state.current);
