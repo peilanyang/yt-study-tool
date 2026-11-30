@@ -16,7 +16,7 @@ YouTube 教學影片學習工具：貼網址 → 取得逐字稿（標點、分�
   - （已解決 2026-11-28）播放速度以程式為準：0.5 / 0.75 / 1 / 1.5 / 2；線上正本早已改好，本機 `docs/01-需求規格.md` 與 Word 已重新同步（同時補上 F13 章節、A18）。
   - （2026-11-28）`docs/` 五份文件已全部與線上正本比對同步：02 補資料模型的 para / authorChapters / chapters；04 任務表補 T14、T15，T10 改「進行中」；05 無差異。03 有一句線上寫法較怪，已改成本機的通順版本，線上與本機一致。
 - Git：完成。GitHub 公開儲存庫 https://github.com/peilanyang/yt-study-tool ；使用者專案資料夾已是它的本機複本（main 追蹤 origin/main）。
-- 程式碼：T04 完成並合併到 main（2026-11-26，使用者 Windows 實測通過）。T05（Windows 小程式）已完成並合併（2026-11-28，使用者在 Windows 實測：中文無字幕影片語音轉文字、自動帶入、匯入後點時間跳轉皆 OK）。T14（章節）已完成並合併（2026-11-28，使用者以真實 Claude 回覆驗收 OK）。T15（F12 整篇文章）已完成並合併到 main（2026-11-29，使用者 Windows 實測通過）。T07 截圖標註、T16 文字格式、T08 Word/PDF 匯出：已完成並合併到 main（2026-11-30，使用者 Windows 實測通過）。T13 雲端同步：程式完成於分支 `feature/t13-sync`（2026-11-30），單元測試 96 項與瀏覽器操作檢查通過（用瀏覽器私有檔案系統模擬資料夾：首次寫入、另一台修改合併、本機修改 5 秒寫出、兩邊同改的衝突檔、遠端刪除、停止同步），**待使用者 Windows 實測**（兩台電腦，或同一台的 Chrome + Edge 指向同一個 OneDrive 資料夾）後才合併到 main。
+- 程式碼：T04 完成並合併到 main（2026-11-26，使用者 Windows 實測通過）。T05（Windows 小程式）已完成並合併（2026-11-28，使用者在 Windows 實測：中文無字幕影片語音轉文字、自動帶入、匯入後點時間跳轉皆 OK）。T14（章節）已完成並合併（2026-11-28，使用者以真實 Claude 回覆驗收 OK）。T15（F12 整篇文章）已完成並合併到 main（2026-11-29，使用者 Windows 實測通過）。T07 截圖標註、T16 文字格式、T08 Word/PDF 匯出：已完成並合併到 main（2026-11-30，使用者 Windows 實測通過）。T13 雲端同步：已完成（2026-11-30，使用者 Windows 實測通過：Chrome + Edge 指向同一個 OneDrive 資料夾），分支 `feature/t13-sync`，經使用者同意後合併到 main。
 
 T13 決定（2026-11-30）：同步合併用三份比對（`js/syncMerge.js` 純函式；`kv` 的 `syncBase` 存上次同步的指紋），不用刪除記號；衝突的舊版存資料夾 conflicts/。測試技巧：`navigator.storage.getDirectory()`（瀏覽器私有檔案系統）的資料夾控制代碼可存進 `kv` 的 `syncDir`，不用開選擇視窗就能測同步。
 
@@ -68,7 +68,7 @@ T05 實測學到的事：.bat 只能用 ASCII（pre-commit 會擋）；av 鎖 18
 
 ## 6. 下一步
 
-1. 請使用者實測 T13（切到 `feature/t13-sync`、start.bat、Ctrl+F5）：驗收 A11。同一台電腦可用 Chrome 與 Edge 當兩台（兩個瀏覽器的資料互不相通），都選同一個 OneDrive 資料夾。通過後合併到 main、任務表 T13 改「完成」。之後剩 T06 瀏覽器內語音辨識、T09 資安措施、T11 驗收、T12 發佈。
+1. 剩下的任務：T06 瀏覽器內語音辨識、T09 資安措施、T11 驗收、T12 發佈（T10 單元測試持續進行）。
 2. 匯出文件時注意：本機沒有 pandoc，Markdown 匯出會把圖（widget）換成文字佔位，不可直接覆蓋 `docs/*.md`；改用針對性修補，或先安裝 pandoc。
 3. GitHub Pages：`app/` 已存在，可請使用者在 GitHub 儲存庫 Settings → Pages → Deploy from a branch → main / (root) 開啟（Claude 無法用 API 開）。開啟前一律用 `start.bat`。
 4. commit 作者：`peilanyang <peilanyang@users.noreply.github.com>`；已啟用 `scripts/hooks/pre-commit` 金鑰掃描（`git config core.hooksPath scripts/hooks`）。
