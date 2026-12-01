@@ -219,6 +219,21 @@
       <p class="hint">字幕沒有自動出現時：按下面的「選擇檔案」，到 <span class="path">影片教學工具 &gt; transcriber &gt; <b>output</b></span> 選這部影片的字幕檔（檔名最後是 <b>[<span id="vidCode"></span>]</b> 的那個）。</p>
       <div class="row"><input type="file" id="subFile" accept=".srt,.vtt,.txt"></div>
       </details>
+      <details id="asrBox">
+        <summary>其他方式：上傳音檔 / 影片檔，在瀏覽器裡語音辨識（不用裝程式，較慢）</summary>
+        <p class="hint">選你電腦裡這部影片的音檔或影片檔（mp3、m4a、mp4、webm，最長 60 分鐘）。第一次使用要下載辨識模型（快速約 80 MB、準確約 250 MB），之後不用再下載。辨識時可以繼續使用工具，但這個視窗不要關。</p>
+        <div class="row wrap">
+          <input type="file" id="asrFile" accept="audio/*,video/*,.mp3,.m4a,.mp4,.webm">
+        </div>
+        <div class="row wrap">
+          <label>模式 <select id="asrModel"><option value="fast">快速（whisper-base）</option><option value="accurate">準確（whisper-small）</option></select></label>
+          <label>語言 <select id="asrLang"><option value="en">英文</option><option value="zh">中文</option></select></label>
+          <button class="primary" id="asrStart">開始辨識</button>
+          <button id="asrCancel" hidden>取消</button>
+        </div>
+        <progress id="asrBar" max="100" value="0" hidden></progress>
+        <p class="status" id="asrStatus" aria-live="polite"></p>
+      </details>
       <p class="hint" id="rawInfo"></p>
     </section>
     <section class="step" id="step2">

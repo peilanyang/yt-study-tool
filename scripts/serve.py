@@ -16,6 +16,14 @@ APP_DIR = Path(__file__).resolve().parent.parent / "app"
 URL = f"http://localhost:{PORT}/"
 MARK = "影片教學工具"
 
+# 語音辨識 Worker 的 CSP（資安規範 3.2）：Worker 不套用頁面的 <meta> CSP，只看自己回應的標頭。
+# 只能載入本站腳本、執行 WebAssembly、連到 Hugging Face 下載模型（會轉址到 *.hf.co）。
+WORKER_CSP = (
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; "
+    "connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'"
+)
+WORKER_PATHS = {"/js/asr-worker.js"}
+
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     """Windows 登錄檔有時把 .js 對應成 text/plain，ES Modules 會載入失敗，所以固定 MIME。"""
@@ -28,11 +36,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         ".html": "text/html; charset=utf-8",
         ".json": "application/json",
         ".svg": "image/svg+xml",
+        ".wasm": "application/wasm",
     }
 
     def end_headers(self):
         # 每次都向伺服器確認最新版，程式更新後重新整理就生效（使用者回報舊版快取）
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if self.path.split("?", 1)[0] in WORKER_PATHS:
+            self.send_header("Content-Security-Policy", WORKER_CSP)
         super().end_headers()
 
     def log_message(self, format, *args):  # 不在視窗洗版
