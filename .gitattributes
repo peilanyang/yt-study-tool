@@ -2,3 +2,5 @@
 *.bat text eol=crlf
 *.png binary
 *.docx binary
+# 第三方程式庫原封不動，不轉換換行，否則雜湊（SHA384SUMS）會對不上
+app/vendor/** -text
