@@ -7,12 +7,21 @@ let worker = null;
 let running = false;
 let cancelled = false;
 let onDone = () => {};
+let getTitle = () => '';
+let langTouched = false;
 
 /**
  * @param {(srt:string)=>void} done 辨識完成時把 SRT 文字交給步驟 1
+ * @param {()=>string} title 目前影片的標題（剛加入的影片，標題要等一下才會抓到）
  */
-export function initAsr(done) {
+export function initAsr(done, title) {
   onDone = done;
+  getTitle = title;
+  $('#asrLang').addEventListener('change', () => { langTouched = true; });
+  // 展開這個區塊時再依標題猜一次語言：剛加入影片時標題可能還沒抓到
+  $('#asrBox').addEventListener('toggle', () => {
+    if ($('#asrBox').open && !running && !langTouched) $('#asrLang').value = guessLang(getTitle());
+  });
   $('#asrStart').addEventListener('click', start);
   $('#asrCancel').addEventListener('click', () => cancel('已取消辨識。'));
   // 關掉「產生逐字稿」視窗就停止
@@ -20,10 +29,11 @@ export function initAsr(done) {
 }
 
 /** 開新的產生逐字稿視窗時重設；語言依影片標題預設 */
-export function resetAsr(title) {
+export function resetAsr() {
   if (running) return;
+  langTouched = false;
   $('#asrFile').value = '';
-  $('#asrLang').value = guessLang(title);
+  $('#asrLang').value = guessLang(getTitle());
   status('');
   $('#asrBar').hidden = true;
 }

@@ -262,7 +262,7 @@ function initGenDialog() {
     clearInterval(pollTimer); pollTimer = null;
     $('#rawIn').value = srt;
     updateRaw();
-  });
+  }, () => ctx.cur()?.title || '');
   $('#bGenDone').addEventListener('click', () => {
     if ($('#jsonIn').value.trim() && !addPart()) return;
     if (!collected.length) { toast('還沒有加入 Claude 的回覆'); return; }
@@ -285,7 +285,7 @@ export function openGen() {
   raw = []; collected = []; parts = []; pendingChapters = [];
   $('#rawIn').value = ''; $('#jsonIn').value = ''; $('#subFile').value = '';
   $('#rawInfo').textContent = ''; $('#jsonInfo').textContent = '';
-  resetAsr(v.title);
+  resetAsr();
   setHtml($('#parts'), html`<span class="hint">完成步驟 1 後，這裡會出現「複製提示詞」按鈕。</span>`);
   const url = `https://www.youtube.com/watch?v=${v.ytId}`;
   $('#ytOpen').href = url;
