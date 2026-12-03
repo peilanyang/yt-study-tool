@@ -100,7 +100,8 @@ function ask(msg, want, onOther) {
       else if (m.type === want) resolve(m);
       else onOther?.(m);
     };
-    w.onerror = (e) => reject(new Error(e.message || '辨識程式無法啟動'));
+    // 通常是本機伺服器（start.bat 的黑色視窗）被關掉了，Worker 程式載入不到
+    w.onerror = (e) => reject(new Error(e.message || '辨識程式無法啟動。請確認 start.bat 的黑色視窗還開著（關掉了就再執行一次 start.bat），再按 Ctrl+F5 重新整理'));
     w.postMessage(msg, msg.audio ? [msg.audio.buffer] : []);
   });
 }
