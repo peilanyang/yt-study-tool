@@ -191,6 +191,14 @@ body.theater #left > .ctl, body.theater #vtitle { flex: none; }
 details summary { cursor: pointer; font-size: 13px; color: var(--acc-ink); padding: 4px 0; }
 details[open] summary { margin-bottom: 6px; }
 #rawInfo { margin: 0; font-weight: 500; }
+#asrBox .row { margin-bottom: 8px; gap: 10px; }
+#asrBox label { font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#asrBar { width: 100%; height: 10px; }
+#asrStatus { margin: 4px 0 0; font-weight: 500; }
+#asrStatus.ok { color: #15803d; }
+#asrStatus.err { color: #b91c1c; }
+#asrPreview { margin: 8px 0 4px; padding: 8px 10px; background: #fff; border: 1px solid var(--line2); border-radius: 6px; font-family: inherit; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+#asrMore { margin: 0; }
 code { background: #fff; border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
 
 /* 整篇文章（F12）：左邊文章、右邊小播放器。只用 CSS 換位置，播放器不重新載入。 */

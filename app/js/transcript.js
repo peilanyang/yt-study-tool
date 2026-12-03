@@ -8,6 +8,7 @@ import { segIndexAt } from './model.js';
 import { refreshZh, onSegMerged } from './article.js';
 import * as player from './player.js';
 import * as outdir from './outputdir.js';
+import { initAsr, resetAsr } from './asr.js';
 
 const COLORS = { A: 'var(--A)', B: 'var(--B)', C: 'var(--C)', D: 'var(--D)' };
 const ORDER = ['A', 'B', 'C', 'D', ''];
@@ -256,6 +257,12 @@ function initGenDialog() {
     } catch { toast('複製失敗，請允許瀏覽器使用剪貼簿'); }
   });
   $('#bAddPart').addEventListener('click', addPart);
+  // 瀏覽器內語音辨識（F7-b）：結果當成字幕放進步驟 1
+  initAsr((srt) => {
+    clearInterval(pollTimer); pollTimer = null;
+    $('#rawIn').value = srt;
+    updateRaw();
+  }, () => ctx.cur()?.title || '');
   $('#bGenDone').addEventListener('click', () => {
     if ($('#jsonIn').value.trim() && !addPart()) return;
     if (!collected.length) { toast('還沒有加入 Claude 的回覆'); return; }
@@ -278,6 +285,7 @@ export function openGen() {
   raw = []; collected = []; parts = []; pendingChapters = [];
   $('#rawIn').value = ''; $('#jsonIn').value = ''; $('#subFile').value = '';
   $('#rawInfo').textContent = ''; $('#jsonInfo').textContent = '';
+  resetAsr();
   setHtml($('#parts'), html`<span class="hint">完成步驟 1 後，這裡會出現「複製提示詞」按鈕。</span>`);
   const url = `https://www.youtube.com/watch?v=${v.ytId}`;
   $('#ytOpen').href = url;
