@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  checkFile, checkDuration, planBlocks, toMono, dtypeFor, genOptions, guessLang, chunksToLines, toSrt, sumProgress, SAMPLE_RATE, MAX_BYTES,
+  checkFile, checkDuration, planBlocks, toMono, dtypeFor, genOptions, guessLang, previewLines, chunksToLines, toSrt, sumProgress, SAMPLE_RATE, MAX_BYTES,
 } from '../../app/js/asrCore.js';
 import { parseSubtitles } from '../../app/js/subtitles.js';
 
@@ -68,6 +68,13 @@ test('toSrt：工具自己的字幕解析讀得回來', () => {
   assert.ok(srt.startsWith('1\n00:00:00,000 --> 00:00:02,500\nHello\n'));
   assert.ok(srt.includes('01:02:05,040 --> 01:02:07,000'));
   assert.deepEqual(parseSubtitles(srt), [{ t: 0, text: 'Hello' }, { t: 3725.04, text: '第二句' }]);
+});
+
+test('previewLines：前幾行加時間，算出剩下幾行', () => {
+  const lines = [{ t: 0, text: '大家好' }, { t: 65.7, text: '第二句' }, { t: 3600, text: '第三句' }];
+  assert.deepEqual(previewLines(lines, 2), { text: '0:00　大家好\n1:05　第二句', more: 1 });
+  assert.deepEqual(previewLines(lines), { text: '0:00　大家好\n1:05　第二句\n60:00　第三句', more: 0 });
+  assert.deepEqual(previewLines([]), { text: '', more: 0 });
 });
 
 test('sumProgress', () => {

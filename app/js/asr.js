@@ -1,7 +1,7 @@
 // 瀏覽器內語音辨識（F7-b）的畫面：選檔 → 解碼成 16 kHz 單聲道 → 交給 Worker 逐區塊辨識 → 結果放進步驟 1。
 'use strict';
 import { $, toast, fmt } from './util.js';
-import { checkFile, checkDuration, planBlocks, toMono, toSrt, sumProgress, guessLang, MODELS, SAMPLE_RATE } from './asrCore.js';
+import { checkFile, checkDuration, planBlocks, toMono, toSrt, sumProgress, guessLang, previewLines, MODELS, SAMPLE_RATE } from './asrCore.js';
 
 let worker = null;
 let running = false;
@@ -36,6 +36,16 @@ export function resetAsr() {
   $('#asrLang').value = guessLang(getTitle());
   status('');
   $('#asrBar').hidden = true;
+  showResult(null);
+}
+
+/** 在這個區塊直接顯示辨識結果的前幾行（不用再去展開別的區塊） */
+function showResult(lines) {
+  $('#asrResult').hidden = !lines;
+  if (!lines) return;
+  const p = previewLines(lines);
+  $('#asrPreview').textContent = p.text;
+  $('#asrMore').textContent = (p.more ? `…還有 ${p.more} 行。` : '') + '完整的辨識結果已放進步驟 1，同音字與錯字會在步驟 2 交給 Claude 整理時修正。';
 }
 
 function status(msg, cls = '') {
@@ -101,6 +111,7 @@ async function start() {
   if (err) { status(err, 'err'); return; }
   if (!window.AudioContext || !window.Worker) { status('這個瀏覽器不支援，請用 Chrome 或 Edge。', 'err'); return; }
   cancelled = false;
+  showResult(null);
   setRunning(true);
   try {
     status('讀取檔案中…（大檔案要等一下）');
@@ -148,6 +159,7 @@ async function start() {
     bar(null);
     if (!lines.length) { status('辨識完成，但沒有聽到任何話。請確認檔案有人聲。', 'err'); return; }
     status(`✓ 辨識完成：${lines.length} 行，長度約 ${fmt(duration)}。請往下做步驟 2。`, 'ok');
+    showResult(lines);
     onDone(toSrt(lines));
   } catch (e) {
     if (cancelled) return;

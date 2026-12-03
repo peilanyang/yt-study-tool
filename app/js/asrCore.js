@@ -114,6 +114,15 @@ export function toSrt(lines) {
   return lines.map((l, i) => `${i + 1}\n${srtTime(l.t)} --> ${srtTime(Math.max(l.end ?? l.t, l.t))}\n${l.text}\n`).join('\n');
 }
 
+/**
+ * 辨識完成後在畫面上預覽的文字：前幾行，每行「分:秒　文字」。
+ * @returns {{text:string, more:number}} more = 沒顯示的行數
+ */
+export function previewLines(lines, n = 6) {
+  const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  return { text: lines.slice(0, n).map((l) => `${mmss(l.t)}　${l.text}`).join('\n'), more: Math.max(0, lines.length - n) };
+}
+
 /** 下載進度：把每個檔案的 loaded / total 加總 */
 export function sumProgress(files) {
   let loaded = 0, total = 0;
