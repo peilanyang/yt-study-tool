@@ -1,6 +1,6 @@
 # 專案交接檔（給下一個 Claude 對話）
 
-最後更新：2026-12-01（台北時間）
+最後更新：2026-12-03（台北時間）
 
 開新對話時請先讀完這份檔案，再接著工作。專案根目錄的 `CLAUDE.md` 有「開工檢查」與「完成定義」清單（2026-11-28 建立），每個任務收工前逐項打勾。
 
@@ -16,7 +16,7 @@ YouTube 教學影片學習工具：貼網址 → 取得逐字稿（標點、分�
   - （已解決 2026-11-28）播放速度以程式為準：0.5 / 0.75 / 1 / 1.5 / 2；線上正本早已改好，本機 `docs/01-需求規格.md` 與 Word 已重新同步（同時補上 F13 章節、A18）。
   - （2026-11-28）`docs/` 五份文件已全部與線上正本比對同步：02 補資料模型的 para / authorChapters / chapters；04 任務表補 T14、T15，T10 改「進行中」；05 無差異。03 有一句線上寫法較怪，已改成本機的通順版本，線上與本機一致。
 - Git：完成。GitHub 公開儲存庫 https://github.com/peilanyang/yt-study-tool ；使用者專案資料夾已是它的本機複本（main 追蹤 origin/main）。
-- 程式碼：T04 完成並合併到 main（2026-11-26，使用者 Windows 實測通過）。T05（Windows 小程式）已完成並合併（2026-11-28，使用者在 Windows 實測：中文無字幕影片語音轉文字、自動帶入、匯入後點時間跳轉皆 OK）。T14（章節）已完成並合併（2026-11-28，使用者以真實 Claude 回覆驗收 OK）。T15（F12 整篇文章）已完成並合併到 main（2026-11-29，使用者 Windows 實測通過）。T07 截圖標註、T16 文字格式、T08 Word/PDF 匯出：已完成並合併到 main（2026-11-30，使用者 Windows 實測通過）。T13 雲端同步：已完成（2026-11-30，使用者 Windows 實測通過：Chrome + Edge 指向同一個 OneDrive 資料夾），分支 `feature/t13-sync`，經使用者同意後合併到 main。T06 瀏覽器內語音辨識與 T09 資安措施：程式完成於分支 `feature/t06-t09`（2026-12-01），單元測試與瀏覽器操作檢查通過（WASM：英文、中文、6.6 分鐘兩區塊、取消、錯誤檔案）；2026-12-03 用一部 16 分鐘中文影片的音檔在瀏覽器窗格（CPU）跑完 4 個區塊，費時約 12 分鐘、頁面最多延遲 0.12 秒（A4 通過）；使用者電腦用內顯 WebGPU 辨識 3 分鐘中文成功。快速模式中文同音字多、繁簡混雜，靠 F2 整理修正，**待使用者 Windows 實測**後才合併到 main。
+- 程式碼：T04 完成並合併到 main（2026-11-26，使用者 Windows 實測通過）。T05（Windows 小程式）已完成並合併（2026-11-28，使用者在 Windows 實測：中文無字幕影片語音轉文字、自動帶入、匯入後點時間跳轉皆 OK）。T14（章節）已完成並合併（2026-11-28，使用者以真實 Claude 回覆驗收 OK）。T15（F12 整篇文章）已完成並合併到 main（2026-11-29，使用者 Windows 實測通過）。T07 截圖標註、T16 文字格式、T08 Word/PDF 匯出：已完成並合併到 main（2026-11-30，使用者 Windows 實測通過）。T13 雲端同步：已完成（2026-11-30，使用者 Windows 實測通過：Chrome + Edge 指向同一個 OneDrive 資料夾），分支 `feature/t13-sync`，經使用者同意後合併到 main。T06 瀏覽器內語音辨識與 T09 資安措施：已完成並合併到 main（2026-12-03，使用者 Windows 實測通過；分支 `feature/t06-t09`，2026-12-01 起），單元測試與瀏覽器操作檢查通過（WASM：英文、中文、6.6 分鐘兩區塊、取消、錯誤檔案）；2026-12-03 用一部 16 分鐘中文影片的音檔在瀏覽器窗格（CPU）跑完 4 個區塊，費時約 12 分鐘、頁面最多延遲 0.12 秒（A4 通過）；使用者電腦用內顯 WebGPU 辨識 3 分鐘中文成功。快速模式中文同音字多、繁簡混雜，靠 F2 整理修正。辨識完成後在區塊內預覽前 6 行；辨識程式無法啟動時提示確認 start.bat 還開著。
 
 T06/T09 決定（2026-12-01）：辨識程式庫放專案內 `app/vendor/`（ADR-10；Worker 的動態載入不支援 SRI），用 `scripts/check_vendor.py` 驗雜湊，`.gitattributes` 設 `app/vendor/** -text` 避免換行被轉換；v2 不做 API 一鍵整理；簡轉繁交給 F2 整理提示詞。學到的事：Transformers.js 不會自動偵測語言（沒指定就當英文），所以介面只給英文 / 中文、依標題預設；Worker 不套用頁面 `<meta>` CSP，要靠伺服器回應標頭（serve.py 對 `/js/asr-worker.js` 送出）；頁面不能開跨來源隔離（會擋 YouTube 嵌入），WASM 只能單執行緒，5 分鐘音訊在 CPU 上約 2–3 分鐘；模型檔從 huggingface.co 轉址到 `*.hf.co`。pytest 在這台的沙箱要加 `--basetemp` 指到 scratchpad，否則 tmp_path 權限錯誤。
 
@@ -70,7 +70,7 @@ T05 實測學到的事：.bat 只能用 ASCII（pre-commit 會擋）；av 鎖 18
 
 ## 6. 下一步
 
-1. 請使用者實測 T06 / T09（切到 `feature/t06-t09`、start.bat、Ctrl+F5）：驗收 A4（15 分鐘音檔辨識、頁面不卡），並執行 `python scripts/security_check.py`。通過後合併到 main、任務表改「完成」。之後剩 T11 驗收、T12 發佈（T10 單元測試持續進行）；資安規範的「資料流向」圖仍畫著 Anthropic，要更新。
+1. 剩下：T11 Windows 實測驗收（需求規格第 10 節逐項打勾）、T12 發佈 v2.0.0；T10 單元測試持續進行（小程式 `test_write_outputs_traditional` 簡轉繁測試仍失敗待修）；資安規範的「資料流向」圖仍畫著 Anthropic，要更新。
 2. 匯出文件時注意：本機沒有 pandoc，Markdown 匯出會把圖（widget）換成文字佔位，不可直接覆蓋 `docs/*.md`；改用針對性修補，或先安裝 pandoc。
 3. GitHub Pages：`app/` 已存在，可請使用者在 GitHub 儲存庫 Settings → Pages → Deploy from a branch → main / (root) 開啟（Claude 無法用 API 開）。開啟前一律用 `start.bat`。
 4. commit 作者：`peilanyang <peilanyang@users.noreply.github.com>`；已啟用 `scripts/hooks/pre-commit` 金鑰掃描（`git config core.hooksPath scripts/hooks`）。
