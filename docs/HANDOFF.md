@@ -1,6 +1,6 @@
 # 專案交接檔（給下一個 Claude 對話）
 
-最後更新：2026-12-03（台北時間）
+最後更新：2026-12-05（台北時間）
 
 開新對話時請先讀完這份檔案，再接著工作。專案根目錄的 `CLAUDE.md` 有「開工檢查」與「完成定義」清單（2026-11-28 建立），每個任務收工前逐項打勾。
 
@@ -70,7 +70,7 @@ T05 實測學到的事：.bat 只能用 ASCII（pre-commit 會擋）；av 鎖 18
 
 ## 6. 下一步
 
-1. 剩下：T11 Windows 實測驗收（需求規格第 10 節逐項打勾）、T12 發佈 v2.0.0；T10 單元測試持續進行（小程式 `test_write_outputs_traditional` 簡轉繁測試仍失敗待修）；資安規範的「資料流向」圖仍畫著 Anthropic，要更新。
+1. T11 驗收進行中（分支 `feature/t11-acceptance`，2026-12-04 起）：已打勾 A3、A4、A6、A7、A8、A10（有字幕英文影片 13.2 秒）、A11、A13、A16、A18、A19；A9 自動檢查全過、同步資料夾無金鑰，剩 F12 Console 檢查；待測 A1、A2、A5、A12、A14、A15、A17。剩下、T12 發佈 v2.0.0；T10 單元測試持續進行（小程式 `test_write_outputs_traditional` 簡轉繁測試仍失敗待修）；資安規範的「資料流向」圖仍畫著 Anthropic，要更新。
 2. 匯出文件時注意：本機沒有 pandoc，Markdown 匯出會把圖（widget）換成文字佔位，不可直接覆蓋 `docs/*.md`；改用針對性修補，或先安裝 pandoc。
 3. GitHub Pages：`app/` 已存在，可請使用者在 GitHub 儲存庫 Settings → Pages → Deploy from a branch → main / (root) 開啟（Claude 無法用 API 開）。開啟前一律用 `start.bat`。
 4. commit 作者：`peilanyang <peilanyang@users.noreply.github.com>`；已啟用 `scripts/hooks/pre-commit` 金鑰掃描（`git config core.hooksPath scripts/hooks`）。
