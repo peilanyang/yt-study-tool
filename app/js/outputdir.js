@@ -4,6 +4,7 @@
 'use strict';
 import { kv } from './store.js';
 import { parseChapters } from './subtitles.js';
+import { jobName, resultName } from './organizeJob.js';
 
 const KEY = 'outputDir';
 const MAX = 5 * 1024 * 1024;
@@ -72,3 +73,41 @@ export async function findInDir(h, ytId, since = 0) {
   return { name: best.name, srt, chapters };
 }
 
+
+/* ---------- F15 用 Claude Code 整理：寫工作檔、讀結果檔（資安規範 3.10） ---------- */
+
+/** 寫入整理工作檔（要在按鈕點擊中呼叫：第一次會請使用者允許「編輯檔案」） */
+export async function writeJob(ytId, text) {
+  const h = await kv.get(KEY);
+  if (!h) throw new Error('還沒選字幕資料夾');
+  if ((await h.queryPermission({ mode: 'readwrite' })) !== 'granted'
+    && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') {
+    throw new Error('沒有得到「編輯檔案」權限，無法把工作交給 Claude Code');
+  }
+  return writeJobIn(h, ytId, text);
+}
+
+/** 寫入工作檔，回傳檔案的修改時間（拆出來方便測試） */
+export async function writeJobIn(h, ytId, text) {
+  const fh = await h.getFileHandle(jobName(ytId), { create: true });
+  const w = await fh.createWritable();
+  await w.write(text);
+  await w.close();
+  return (await fh.getFile()).lastModified;
+}
+
+/** 找這部影片在 since 之後寫出的整理結果檔；沒有就回 null */
+export async function findResult(ytId, since = 0) {
+  const h = await kv.get(KEY);
+  if (!h || (await h.queryPermission({ mode: 'read' })) !== 'granted') return null;
+  return readResultIn(h, ytId, since);
+}
+
+export async function readResultIn(h, ytId, since = 0) {
+  let fh;
+  try { fh = await h.getFileHandle(resultName(ytId)); } catch { return null; }
+  const f = await fh.getFile();
+  if (f.lastModified < since) return null;
+  if (f.size > MAX) throw new Error('整理結果檔太大（上限 5 MB）');
+  return f.text();
+}
