@@ -48,7 +48,7 @@ T05 實測學到的事：.bat 只能用 ASCII（pre-commit 會擋）；av 鎖 18
 
 - 逐字稿：**半自動、免費**。Windows 小程式先用 yt-dlp 抓 YouTube 字幕，沒有才用 faster-whisper 轉語音；再「複製提示詞」貼到 Claude 對話整理，結果貼回工具。不做 API 全自動（API 金鑰為選用）。
 - 貼網址時二選一：「產生逐字稿」或「只看影片」；只看影片的之後可隨時補產生。
-- 貼網址時先偵測有無字幕（有 / 沒有 / 無法判斷），沒有字幕時畫面引導三種做法。
+- 貼網址時不偵測有無字幕（2026-12-12 改規格拿掉，A15 取消）：按「產生逐字稿」後小程式自動先抓字幕、沒有才轉語音。
 - 逐字稿保留原文，按「翻譯成中文」才翻譯（同樣用複製提示詞）。
 - 「整篇文章」：依主題自動分段、每段有時間；**可編輯**（改字、刪除、合併/切分段落、插入「我的補充」），另存一份不動原始逐字稿。
 - 截圖：每張附筆記框，截圖後立即可輸入；「截圖後暫停影片」預設勾選。
@@ -72,7 +72,7 @@ T05 實測學到的事：.bat 只能用 ASCII（pre-commit 會擋）；av 鎖 18
 
 0. T17 用 Claude Code 自動整理（F15，分支 `feature/t17-claude-code-organize`，從 `feature/t11-acceptance` 分出，2026-12-05）：程式與單元測試完成（JS 111 項通過），使用者 2026-12-12 Windows 實測通過（A20 已打勾），待使用者同意後合併。實作：`app/js/organizeJob.js`（工作檔／結果檔純函式）、`outputdir.js` 加寫工作檔（要 readwrite 權限）、`scripts/organize_job.mjs`（list / start / check / finish）、`.claude/skills/organize/SKILL.md`（`/organize`）。已用 TED 影片 arj7oStGLkU 實跑：Claude Code 端兩份 42 段通過檢查；瀏覽器窗格用私有檔案系統代替 output 資料夾（並暫時把 `window.showDirectoryPicker` 設成空函式，窗格沒有這個 API 會隱藏自動區塊），按鈕寫出工作檔、放入結果檔後 3 秒內自動帶入 42 段與 6 個章節。合併順序：先 T11 分支、再 T17。
    - 之後再談（使用者 2026-12-05 表示認同、稍後討論）：C「API 一鍵整理」— 開發者平台帳號＋儲值＋API 金鑰，金鑰只存本機由 serve.py 代呼叫；費用約每部 1 小時影片 Opus 5.5 0.7 美元、Sonnet 5.5 0.35 美元、Haiku 5.5 0.02 美元；需改資安規範 3.1 與「v2 不做 API」決策。
-1. T11 驗收進行中（分支 `feature/t11-acceptance`，2026-12-04 起）：已打勾 A3、A4、A6、A7、A8、A10（有字幕英文影片 13.2 秒）、A11、A13、A16、A18、A19；A9 自動檢查全過、同步資料夾無金鑰，剩 F12 Console 檢查；待測 A1、A2、A5、A12、A14、A15、A17。剩下、T12 發佈 v2.0.0；T10 單元測試持續進行（小程式 `test_write_outputs_traditional` 簡轉繁測試仍失敗待修）；資安規範的「資料流向」圖仍畫著 Anthropic，要更新。
+1. T11 驗收進行中（分支 `feature/t11-acceptance`，2026-12-04 起）：已打勾 A3、A4、A6、A7、A8、A10（有字幕英文影片 13.2 秒）、A11、A13、A16、A18、A19；A9 自動檢查全過、同步資料夾無金鑰，剩 F12 Console 檢查；待測 A1、A2、A5、A17；A12 播放速度與 A9 Console（含語音辨識）已由 Claude 在內建瀏覽器用 start.bat 伺服器測過無誤，待使用者決定是否打勾；A14 筆記部分已測過，截圖部分待使用者；A15 已取消。資安規範「資料流向」圖已改成「交給 Claude 整理」（2026-12-12）。剩下、T12 發佈 v2.0.0；T10 單元測試持續進行（小程式 `test_write_outputs_traditional` 簡轉繁測試仍失敗待修）；資安規範的「資料流向」圖仍畫著 Anthropic，要更新。
 2. 匯出文件時注意：本機沒有 pandoc，Markdown 匯出會把圖（widget）換成文字佔位，不可直接覆蓋 `docs/*.md`；改用針對性修補，或先安裝 pandoc。
 3. GitHub Pages：`app/` 已存在，可請使用者在 GitHub 儲存庫 Settings → Pages → Deploy from a branch → main / (root) 開啟（Claude 無法用 API 開）。開啟前一律用 `start.bat`。
 4. commit 作者：`peilanyang <peilanyang@users.noreply.github.com>`；已啟用 `scripts/hooks/pre-commit` 金鑰掃描（`git config core.hooksPath scripts/hooks`）。
