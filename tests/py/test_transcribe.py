@@ -1,3 +1,4 @@
+import pytest
 import sys
 from pathlib import Path
 
@@ -132,6 +133,8 @@ def test_default_model():
 
 
 def test_write_outputs_traditional(tmp_path, monkeypatch):
+    # 簡轉繁要用 opencc：只裝在小程式的 .venv，用系統 Python 跑測試時略過（不是程式錯誤）
+    pytest.importorskip("opencc")
     monkeypatch.setattr(t, "OUTPUT", tmp_path)
     out = t.write_outputs("影片 [dQw4w9WgXcQ]", [(0, 1, "软件信息")], [{"t": 0, "title": "视频"}], "zh")
     assert out.read_text(encoding="utf-8").strip().endswith("軟體資訊")

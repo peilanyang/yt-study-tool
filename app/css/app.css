@@ -197,6 +197,10 @@ details[open] summary { margin-bottom: 6px; }
 #asrStatus { margin: 4px 0 0; font-weight: 500; }
 #asrStatus.ok { color: #15803d; }
 #asrStatus.err { color: #b91c1c; }
+#ccBox { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #ddd; }
+#ccStatus { margin: 4px 0 0; font-weight: 500; }
+#ccStatus.ok { color: #15803d; }
+#ccStatus.err { color: #b91c1c; }
 #asrPreview { margin: 8px 0 4px; padding: 8px 10px; background: #fff; border: 1px solid var(--line2); border-radius: 6px; font-family: inherit; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
 #asrMore { margin: 0; }
 code { background: #fff; border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }

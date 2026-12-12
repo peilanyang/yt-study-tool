@@ -9,6 +9,7 @@ import { refreshZh, onSegMerged } from './article.js';
 import * as player from './player.js';
 import * as outdir from './outputdir.js';
 import { initAsr, resetAsr } from './asr.js';
+import { buildJob, parseResult, COMMAND } from './organizeJob.js';
 
 const COLORS = { A: 'var(--A)', B: 'var(--B)', C: 'var(--C)', D: 'var(--D)' };
 const ORDER = ['A', 'B', 'C', 'D', ''];
@@ -245,18 +246,15 @@ function initGenDialog() {
     const i = e.target.dataset.part;
     if (i == null) return;
     const n = Number(i);
-    const prev = n > 0 ? parts[n - 1].slice(-4).map((l) => l.text).join(' ') : '';
     try {
-      const author = pendingChapters.length ? pendingChapters : (ctx.cur()?.authorChapters || []);
-      const from = n > 0 ? parts[n][0].t : 0;
-      const to = parts[n + 1] ? parts[n + 1][0].t : null;
-      await navigator.clipboard.writeText(buildOrganizePrompt(parts[n], prev, authorInRange(author, from, to), n > 0));
+      await navigator.clipboard.writeText(promptFor(n));
       e.target.textContent = `✓ 已複製第 ${n + 1} / ${parts.length} 份`;
       toast('已複製，請貼到 Claude 對話送出');
       setStep(3);
     } catch { toast('複製失敗，請允許瀏覽器使用剪貼簿'); }
   });
   $('#bAddPart').addEventListener('click', addPart);
+  $('#bClaudeCode').addEventListener('click', startClaudeCode);
   // 瀏覽器內語音辨識（F7-b）：結果當成字幕放進步驟 1
   initAsr((srt) => {
     clearInterval(pollTimer); pollTimer = null;
@@ -272,7 +270,7 @@ function initGenDialog() {
     try { await outdir.choose(); await refreshAuto(); } catch { /* 使用者取消 */ }
   });
   $('#bRegrant').addEventListener('click', async () => { await outdir.regrant(); await refreshAuto(); });
-  dlg.addEventListener('close', () => { clearInterval(pollTimer); pollTimer = null; });
+  dlg.addEventListener('close', () => { clearInterval(pollTimer); pollTimer = null; stopCc(); });
   $('#bRawOnly').addEventListener('click', () => {
     if (!raw.length) { toast('請先在步驟 1 貼上字幕'); return; }
     commit(groupRaw(raw));
@@ -286,6 +284,8 @@ export function openGen() {
   $('#rawIn').value = ''; $('#jsonIn').value = ''; $('#subFile').value = '';
   $('#rawInfo').textContent = ''; $('#jsonInfo').textContent = '';
   resetAsr();
+  stopCc();
+  $('#ccStatus').textContent = ''; $('#ccStatus').className = 'status';
   setHtml($('#parts'), html`<span class="hint">完成步驟 1 後，這裡會出現「複製提示詞」按鈕。</span>`);
   const url = `https://www.youtube.com/watch?v=${v.ytId}`;
   $('#ytOpen').href = url;
@@ -352,7 +352,66 @@ function updateRaw() {
   if (!raw.length) { setStep(1); return; }
   parts = chunk(raw, PART_LINES);
   setHtml($('#parts'), parts.map((p, i) => html`<button class="primary" data-part="${i}">複製提示詞${parts.length > 1 ? `（第 ${i + 1} / ${parts.length} 份，${fmt(p[0].t)} 起）` : ''}</button>`));
+  $('#ccBox').hidden = !outdir.supported();
   setStep(2);
+}
+
+const authorNow = () => (pendingChapters.length ? pendingChapters : (ctx.cur()?.authorChapters || []));
+
+/** 第 n 份的整理提示詞（複製提示詞與 Claude Code 整理共用） */
+function promptFor(n) {
+  const prev = n > 0 ? parts[n - 1].slice(-4).map((l) => l.text).join(' ') : '';
+  const from = n > 0 ? parts[n][0].t : 0;
+  const to = parts[n + 1] ? parts[n + 1][0].t : null;
+  return buildOrganizePrompt(parts[n], prev, authorInRange(authorNow(), from, to), n > 0);
+}
+
+/* ---------- F15 用 Claude Code 整理 ---------- */
+let ccTimer = null;
+function stopCc() { clearInterval(ccTimer); ccTimer = null; }
+
+function ccSay(text, cls = '') {
+  const el = $('#ccStatus');
+  el.className = 'status' + (cls ? ' ' + cls : '');
+  el.textContent = text;
+}
+
+async function startClaudeCode() {
+  const v = ctx.cur();
+  if (!v || !raw.length) { toast('請先在步驟 1 取得字幕'); return; }
+  const st = await outdir.status();
+  if (st === 'none') { ccSay('請先在步驟 1 按「選擇字幕資料夾」，選 transcriber > output，再按一次這個按鈕。', 'err'); return; }
+  stopCc();
+  try {
+    const job = buildJob({
+      ytId: v.ytId,
+      title: v.title,
+      authorChapters: authorNow(),
+      parts: parts.map((p, i) => ({ prompt: promptFor(i), from: p[0].t, to: p[p.length - 1].t })),
+    });
+    const since = await outdir.writeJob(v.ytId, JSON.stringify(job));
+    let copied = true;
+    try { await navigator.clipboard.writeText(COMMAND); } catch { copied = false; }
+    ccSay(`✓ 已把 ${parts.length} 份整理工作交給 Claude Code。請到 Claude Code（開在「影片教學工具」資料夾）${copied ? '按 Ctrl+V 貼上 ' + COMMAND + ' ' : `輸入 ${COMMAND} `}送出。⏳ 等 Claude Code 整理中…完成後會自動帶入，這個視窗不要關。`);
+    const ytId = v.ytId;
+    const check = async () => {
+      if (ctx.cur()?.ytId !== ytId) { stopCc(); return; }
+      let text;
+      try { text = await outdir.findResult(ytId, since); } catch (e) { stopCc(); ccSay('讀取整理結果失敗：' + e.message, 'err'); return; }
+      if (!text) return;
+      stopCc();
+      try {
+        const { segs } = parseResult(text, ytId);
+        ccSay(`✓ 整理完成：${segs.length} 段`, 'ok');
+        commit(segs);
+      } catch (e) {
+        ccSay('整理結果有問題，沒有匯入：' + e.message + '。可以請 Claude Code 再做一次，或改用上面的「複製提示詞」。', 'err');
+      }
+    };
+    ccTimer = setInterval(check, 3000);
+  } catch (e) {
+    ccSay(e.message, 'err');
+  }
 }
 
 function addPart() {

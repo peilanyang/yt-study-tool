@@ -251,6 +251,11 @@
       </ol>
       <p class="hint">字幕很長時會分成幾份（第 1 份、第 2 份…），每一份都重複上面 1～4。不想整理？直接按最下面的「直接匯入字幕（不整理）」。</p>
       <div class="row wrap" id="parts"></div>
+      <div id="ccBox" hidden>
+        <p class="hint"><b>有 Claude Code？</b>一次整理完，不用複製貼上、也不用分份：按下面的按鈕，再到 Claude Code（開在「影片教學工具」資料夾）貼上 <code>/organize</code> 送出。第一次按時，瀏覽器會問可不可以「編輯檔案」，請按允許。</p>
+        <div class="row wrap"><button id="bClaudeCode">用 Claude Code 整理</button></div>
+        <p class="status" id="ccStatus" aria-live="polite"></p>
+      </div>
     </section>
     <section class="step" id="step3">
       <h3>步驟 3：貼回 Claude 的回覆</h3>

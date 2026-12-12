@@ -15,6 +15,7 @@
 - .bat 檔含中文時 cmd.exe 會把指令切壞（安裝失敗、出現 'nv' is not recognized）：.bat 改為純 ASCII，安裝流程與中文訊息移到 install.py；pre-commit 擋含非 ASCII 的 .bat。
 
 ### 新增
+- 用 Claude Code 自動整理（T17、F15，2026-12-12 Windows 實測通過）：「產生逐字稿」步驟 2 新增「用 Claude Code 整理」。按下後工具把每一份提示詞存成工作檔放進 transcriber/output，並複製 /organize；在 Claude Code（開在專案資料夾）貼上送出，Claude Code 逐份整理、經 scripts/organize_job.mjs 用同一套規則驗證後寫出結果檔，工具自動帶入。不必來回複製貼上、不必管分幾份，用訂閱額度、不需 API 金鑰。第一次使用時瀏覽器會請你允許「編輯檔案」。
 - 瀏覽器內語音辨識（T06、F7-b，2026-12-03 Windows 實測通過）：「產生逐字稿」步驟 1 新增「上傳音檔 / 影片檔，在瀏覽器裡語音辨識」，不用裝程式。選快速（whisper-base）或準確（whisper-small）、英文或中文（依影片標題預設），每 5 分鐘一個區塊依序辨識，顯示進度與預估剩餘時間，可取消；辨識在背景執行，頁面可繼續操作。結果放進步驟 1，接著照原本的整理流程。模型第一次使用時從 Hugging Face 下載並快取。
 - 資安措施（T09，2026-12-03 通過）：辨識用的程式庫（Transformers.js 4.3.2、ONNX Runtime）放在專案內 app/vendor/，不從 CDN 載入，雜湊記在 SHA384SUMS（scripts/check_vendor.py 檢查）；本機伺服器對辨識 Worker 送出 CSP（只准連 Hugging Face）；新增 scripts/security_check.py 一次跑完發佈前的自動資安檢查。v2 不做 API 一鍵整理，工具不保存任何 API 金鑰。
 - 雲端同步（T13、F10，2026-11-30 Windows 實測通過）：右上角「☁ 同步」選一個 OneDrive / Google 雲端硬碟資料夾，多台電腦選同一個就會同步播放清單、逐字稿、整篇文章、筆記與截圖（含標註原圖）。開啟工具、切回分頁時讀取，修改後約 5 秒寫入；比對「上次同步、這台、資料夾」三份逐筆合併，兩台都改同一筆時用較新的，較舊的存到資料夾的 conflicts/。權限失效時按鈕顯示「按一下恢復同步」。開啟同步後不再提醒備份。
